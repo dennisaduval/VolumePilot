@@ -6,6 +6,7 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.EntityFrameworkCore;
 using VolumePilot.HQ.Api.Persistence;
+using VolumePilot.HQ.Api.Platform;
 
 namespace VolumePilot.HQ.Api.Authentication;
 
@@ -60,6 +61,7 @@ public static class AuthEndpoints
         UserManager<HqUser> userManager,
         SignInManager<HqUser> signInManager,
         HqDbContext db,
+        PlatformAccess platformAccess,
         CancellationToken cancellationToken)
     {
         if (!await antiforgery.IsRequestValidAsync(context))
@@ -92,7 +94,8 @@ public static class AuthEndpoints
             .Where(membership => membership.UserId == user.Id)
             .ToListAsync(cancellationToken);
 
-        if (memberships.Count == 0)
+        if (memberships.Count == 0 &&
+            await platformAccess.GetRoleAsync(user.Id, cancellationToken) is null)
         {
             return Results.Unauthorized();
         }

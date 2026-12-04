@@ -380,6 +380,13 @@ input::placeholder {
   color: #a9bfd5;
   font-size: 11px;
 }
+.sidebar-footer small {
+  display: block;
+  margin-top: 6px;
+}
+.mobile-version {
+  display: none;
+}
 .online-dot {
   display: inline-block;
   width: 7px;
@@ -702,6 +709,9 @@ input::placeholder {
   }
 }
 @media (max-width: 650px) {
+  .mobile-version {
+    display: inline;
+  }
   .auth-layout {
     grid-template-columns: 1fr;
   }

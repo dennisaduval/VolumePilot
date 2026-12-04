@@ -129,7 +129,9 @@ export function App() {
           }
         } else {
           setError(
-            cause instanceof Error ? cause.message : "HQ is unavailable.",
+            cause instanceof Error
+              ? cause.message
+              : "VolumePilot is unavailable.",
           );
           setMode("login");
         }
@@ -277,7 +279,7 @@ export function App() {
   if (mode === "loading")
     return (
       <div className="loading-screen" role="status">
-        Loading VolumePilot HQ…
+        Loading VolumePilot…
       </div>
     );
 
@@ -293,13 +295,13 @@ export function App() {
         </div>
         <main className="auth-panel">
           <div className="auth-card">
-            <span className="auth-kicker">VOLUMEPILOT HQ</span>
+            <span className="auth-kicker">VOLUMEPILOT</span>
             {hasInvite && (
               <div className="invite-callout">
-                <strong>You've been invited to HQ</strong>
+                <strong>You've been invited to VolumePilot</strong>
                 <p>
                   {mode === "login"
-                    ? "Sign in if you already have an account. New to HQ? Set your password below."
+                    ? "Sign in if you already have an account. New to VolumePilot? Set your password below."
                     : "Your invitation is ready to accept."}
                 </p>
               </div>
@@ -347,8 +349,9 @@ export function App() {
               >
                 <h2>Accept invitation</h2>
                 <p>
-                  New to HQ? Choose a password. If you already have an account,
-                  sign in above, then accept without entering a new password.
+                  New to VolumePilot? Choose a password. If you already have an
+                  account, sign in above, then accept without entering a new
+                  password.
                 </p>
                 <label>
                   New account password
@@ -424,6 +427,13 @@ export function App() {
                 <p className="auth-description">
                   Select the workspace you want to manage.
                 </p>
+                {session?.companies.length === 0 && (
+                  <p>
+                    You do not have a studio membership.{" "}
+                    <a href="/platform">Open Volume HQ</a> for platform
+                    administration.
+                  </p>
+                )}
                 <div className="company-options">
                   {session?.companies.map((item) => (
                     <button
@@ -448,6 +458,7 @@ export function App() {
             )}
             {error && <Banner tone="error">{error}</Banner>}
             {notice && <Banner tone="success">{notice}</Banner>}
+            <small title={__BUILD_ID__}>VolumePilot · v{__APP_VERSION__}</small>
           </div>
         </main>
       </div>
@@ -461,7 +472,7 @@ export function App() {
           <div className="brand-name">
             <span>VOLUME</span>
             <strong>PILOT</strong>
-            <small>HQ</small>
+            <small>STUDIO</small>
           </div>
           <div className="brand-tagline">MORE PHOTOS. LESS CHAOS.</div>
         </div>
@@ -489,13 +500,21 @@ export function App() {
         </nav>
         <div className="sidebar-footer">
           <span className="online-dot" />
-          HQ workspace
+          Studio workspace · v{__APP_VERSION__}
+          <small title={__BUILD_ID__}>
+            Build {__BUILD_ID__.slice(0, 12)}
+            {__BUILD_ID__.endsWith("-dirty") ? " (modified)" : ""}
+          </small>
         </div>
       </aside>
       <main className="main-area">
         <header className="topbar">
           <div className="breadcrumb">
-            HQ <span>/</span> {labels[activeSection]}
+            VolumePilot <span>/</span> {labels[activeSection]}
+            <small className="mobile-version" title={__BUILD_ID__}>
+              {" "}
+              · v{__APP_VERSION__}
+            </small>
           </div>
           <div className="topbar-actions">
             <span className="user-email">{session?.email}</span>
@@ -597,9 +616,9 @@ export function App() {
                 <section className="surface">
                   <h2>Field operations</h2>
                   <p className="surface-copy">
-                    Pilot Capture works offline. HQ will receive capture
-                    activity when synchronization is added. No field device
-                    needs continuous internet to photograph subjects.
+                    Pilot Capture works offline. VolumePilot will receive
+                    capture activity when synchronization is added. No field
+                    device needs continuous internet to photograph subjects.
                   </p>
                 </section>
               </div>
@@ -610,7 +629,13 @@ export function App() {
               items={organizations}
               busy={busy}
               allowed={staffAllowed}
-              update={(item, body) => update(`/api/organizations/${item.id}`, body, "Organization updated.")}
+              update={(item, body) =>
+                update(
+                  `/api/organizations/${item.id}`,
+                  body,
+                  "Organization updated.",
+                )
+              }
               create={(body, done) =>
                 void create<Organization>(
                   "/api/organizations",
@@ -628,8 +653,12 @@ export function App() {
               events={events}
               busy={busy}
               allowed={staffAllowed}
-              updateJob={(item, body) => update(`/api/jobs/${item.id}`, body, "Job updated.")}
-              updateEvent={(item, body) => update(`/api/events/${item.id}`, body, "Event updated.")}
+              updateJob={(item, body) =>
+                update(`/api/jobs/${item.id}`, body, "Job updated.")
+              }
+              updateEvent={(item, body) =>
+                update(`/api/events/${item.id}`, body, "Event updated.")
+              }
               createJob={(body, done) =>
                 void create<Job>("/api/jobs", body, done, "Job created.")
               }

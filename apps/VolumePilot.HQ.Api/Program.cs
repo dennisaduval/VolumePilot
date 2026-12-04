@@ -1,12 +1,16 @@
 using System.Threading.RateLimiting;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.EntityFrameworkCore;
 using VolumePilot.HQ.Api.Authentication;
 using VolumePilot.HQ.Api.Persistence;
 using VolumePilot.HQ.Api.Work;
+using VolumePilot.HQ.Api.Platform;
+using VolumePilot.HQ.Api.Diagnostics;
 
 var builder = WebApplication.CreateBuilder(args);
+builder.Logging.AddSimpleConsole(options => options.IncludeScopes = true);
 
 builder.Services.AddProblemDetails();
 builder.Services.AddHttpContextAccessor();
@@ -89,7 +93,10 @@ builder.Services.ConfigureApplicationCookie(options =>
         return Task.CompletedTask;
     };
 });
-builder.Services.AddAuthorization();
+builder.Services.AddScoped<PlatformAccess>();
+builder.Services.AddScoped<IAuthorizationHandler, PlatformAuthorizationHandler>();
+builder.Services.AddAuthorization(options => options.AddPolicy(PlatformAccess.Policy, policy =>
+    policy.RequireAuthenticatedUser().AddRequirements(new PlatformAdministratorRequirement())));
 builder.Services.AddAntiforgery(options =>
 {
     options.HeaderName = "X-CSRF-TOKEN";
@@ -115,8 +122,16 @@ builder.Services.AddRateLimiter(options =>
 });
 
 var app = builder.Build();
+app.Logger.LogInformation("Starting HQ API {ApplicationVersion} build {BuildId}",
+    ApplicationBuild.Current.Version, ApplicationBuild.Current.BuildId);
 
 app.UseExceptionHandler();
+app.Use(async (context, next) =>
+{
+    using var logScope = app.Logger.BeginScope("ApplicationVersion={ApplicationVersion} BuildId={BuildId}",
+        ApplicationBuild.Current.Version, ApplicationBuild.Current.BuildId);
+    await next(context);
+});
 app.UseRouting();
 app.UseRateLimiter();
 app.UseAuthentication();
@@ -141,6 +156,12 @@ app.MapGet("/api/health", () => TypedResults.Ok(new
     .WithName("GetApiHealth");
 
 app.MapHqAuthEndpoints();
+app.MapGet("/api/diagnostics/build", (HttpContext context) =>
+{
+    context.Response.Headers.CacheControl = "no-store";
+    return Results.Ok(ApplicationBuild.Current);
+}).RequireAuthorization();
+app.MapPlatformEndpoints();
 app.MapInvitationEndpoints();
 app.MapOperationalEndpoints();
 app.MapCorrectionEndpoints();
