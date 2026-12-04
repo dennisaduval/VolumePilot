@@ -1,5 +1,15 @@
 # VolumePilot HQ API
 
+HQ-001 naming: these project/assembly names are retained for compatibility. This is the
+shared API for studio **VolumePilot** and platform **Volume HQ**, with independent authorization.
+See [the audit](../../docs/hq/platform-foundation.md). Version comes from this project's
+`Version` property; authenticated diagnostics are at `/api/diagnostics/build`.
+
+`GET /api/platform/session` requires an explicit persisted platform owner/administrator grant.
+Studio ownership does not qualify. No production platform owner provisioning/grant endpoint
+exists yet. Development bootstrap creates a studio owner only. No schema change is required
+for HQ-001; existing migrations remain authoritative.
+
 The HQ API is the cloud-facing application boundary for HQ. It exposes health endpoints, cookie-based Identity sessions, a development-only first-owner bootstrap, and tenant-scoped organization, Job, and Event endpoints.
 
 Run the API locally:

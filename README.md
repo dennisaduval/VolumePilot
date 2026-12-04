@@ -1,5 +1,10 @@
 # VolumePilot
 
+The platform distinguishes **Volume HQ** (platform administration), **VolumePilot** (isolated
+studio operations), and **Pilot Portal** (white-label studio customer access). See the
+[HQ-001 audit and architecture](docs/hq/platform-foundation.md) for current implementation
+status and [development/release standards](AGENTS.md) for permanent requirements.
+
 ## Volume Photography Workflow and Operations Platform
 
 VolumePilot is a modular software platform designed specifically for professional volume photography operations.

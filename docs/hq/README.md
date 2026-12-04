@@ -1,5 +1,10 @@
 # VolumePilot HQ
 
+> Naming update (HQ-001, 2026-12-04): this historical document describes the **VolumePilot
+> studio workspace**, not platform-only **Volume HQ**. The [platform foundation audit](platform-foundation.md)
+> and [ADR 0010](../architecture/decisions/0010-platform-studio-portal-boundaries.md) establish
+> current product boundaries. The MVP lists below are intended scope, not completion claims.
+
 ## Purpose
 
 VolumePilot HQ is the central cloud application and system of record for photography companies. It prepares and coordinates work for Pilot applications. Local event applications remain able to operate without a continuous connection to HQ.

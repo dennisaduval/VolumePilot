@@ -1,5 +1,14 @@
 # VolumePilot HQ web client
 
+HQ-001 naming: `/` is the **VolumePilot studio workspace**. `/platform` is a separate,
+read-only **Volume HQ** access surface. Its API enforces explicit platform grants; studio
+owners cannot access it automatically. Production host/session separation and owner
+provisioning are unfinished. This path split is for development and staging review.
+
+The application version is derived from `package.json`; Vite injects the current Git commit
+and marks modified worktrees. Build from a Git checkout. The studio footer (top bar on mobile)
+and platform access surface display the version. See [release requirements](../../AGENTS.md).
+
 The first HQ interface connects to the existing cookie-authenticated API. It supports local first-owner setup, sign-in, company selection, organizations, Jobs, Events, and staff invitations. Subjects, devices, and synchronization are future modules.
 
 ## Run locally
