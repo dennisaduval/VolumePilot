@@ -55,6 +55,11 @@ public sealed class MainWindowStartupTests
                     new FastCaptureController(provider.GetRequiredService<IServiceScopeFactory>()));
                 portraitFast.FindControl<Expander>("SetupPanel")!.IsExpanded = false;
                 portraitFast.FindControl<TextBlock>("CurrentPlayer")!.Text = "Falcons · Player 12";
+                // Measure the new-job pose controls from the first detached layout pass.
+                // Hidden controls retain zero bounds until a rooted layout pass runs.
+                var optionalPose = portraitFast.FindControl<Button>("SecondaryButton")!;
+                optionalPose.IsVisible = true;
+                portraitFast.FindControl<Button>("BannerButton")!.IsVisible = true;
 
                 var surface = Assert.IsType<Grid>(portraitFast.Content);
                 surface.Measure(new Size(1000, 760));
@@ -64,6 +69,11 @@ public sealed class MainWindowStartupTests
                 Assert.True(position.HasValue);
                 Assert.True(position.Value.Y + reject.Bounds.Height <= surface.Bounds.Height, "Reject must remain within the capture surface at minimum window size.");
                 Assert.True(reject.Bounds.Height >= 64);
+                var posePosition = optionalPose.TranslatePoint(new Point(0, 0), surface);
+                Assert.True(posePosition.HasValue);
+                Assert.True(posePosition.Value.Y + optionalPose.Bounds.Height <= surface.Bounds.Height,
+                    "Optional pose controls must remain within the capture surface at minimum window size.");
+                Assert.True(optionalPose.Bounds.Height >= 64);
                 var previousContext = SynchronizationContext.Current;
                 SynchronizationContext.SetSynchronizationContext(new AvaloniaSynchronizationContext(Dispatcher.UIThread, DispatcherPriority.Normal));
                 try
@@ -75,16 +85,8 @@ public sealed class MainWindowStartupTests
                     portraitFast.FindControl<TextBox>("OutputPath")!.Text = ready;
                     portraitFast.FindControl<TextBox>("IndividualsPath")!.Text = individuals;
                     Complete(portraitFast.CreateConfiguredJobAsync());
-                    var optionalPose = portraitFast.FindControl<Button>("SecondaryButton")!;
                     Assert.True(optionalPose.IsVisible);
                     Assert.True(portraitFast.FindControl<Button>("BannerButton")!.IsVisible);
-                    surface.Measure(new Size(1000, 760));
-                    surface.Arrange(new Rect(0, 0, 1000, 760));
-                    var posePosition = optionalPose.TranslatePoint(new Point(0, 0), surface);
-                    Assert.True(posePosition.HasValue);
-                    Assert.True(posePosition.Value.Y + optionalPose.Bounds.Height <= surface.Bounds.Height,
-                        "Optional pose controls must remain within the capture surface at minimum window size.");
-                    Assert.True(optionalPose.Bounds.Height >= 64);
                     string jobId = "";
                     var controller = new FastCaptureController(provider.GetRequiredService<IServiceScopeFactory>());
                     Complete(controller.ExecuteAsync(async service =>
