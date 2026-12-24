@@ -110,7 +110,9 @@ public sealed class JobMediaService(PilotCaptureDbContext db, IImageAssetStore s
                 fields["LASTNAME"] = subject.LastName ?? fields.GetValueOrDefault("LASTNAME", "");
                 fields.TryAdd("NAME", subject.DisplayName);
                 fields["NUMBER"] = member?.RosterNumber ?? fields.GetValueOrDefault("NUMBER", "");
-                if (!fields.ContainsKey("CLASS")) fields.TryAdd("TEAMNAME", member?.Group?.Name ?? "");
+                // A mapped class does not remove the team of a Team Volume athlete.
+                if (job.JobType == CaptureJobType.TeamVolume || !fields.ContainsKey("CLASS"))
+                    fields.TryAdd("TEAMNAME", member?.Group?.Name ?? "");
                 var groupKey = member?.GroupId ?? "unassigned";
                 if (!teamFolders.TryGetValue(groupKey, out var teamFolder))
                 {
@@ -128,30 +130,42 @@ public sealed class JobMediaService(PilotCaptureDbContext db, IImageAssetStore s
                 {
                     if (member?.SourceDataJson is not { } data || !data.TrimStart().StartsWith('[')) return "";
                     using var document = JsonDocument.Parse(data);
+                    foreach (var alias in aliases)
                     foreach (var cell in document.RootElement.EnumerateArray())
                     {
                         var key = string.Concat((cell.GetProperty("Header").GetString() ?? "").Where(char.IsLetterOrDigit));
-                        if (aliases.Any(a => key.Equals(a, StringComparison.OrdinalIgnoreCase)))
-                            return cell.GetProperty("Value").GetString() ?? "";
+                        if (key.Equals(alias, StringComparison.OrdinalIgnoreCase) &&
+                            cell.GetProperty("Value").GetString() is { } value && !string.IsNullOrWhiteSpace(value))
+                            return value;
                     }
                     return "";
                 }
                 var fullName = string.Join("_", new[] { fields["FIRSTNAME"], fields["LASTNAME"] }.Where(x => !string.IsNullOrWhiteSpace(x)));
                 if (fullName.Length == 0) fullName = subject.DisplayName;
                 var identity = await FileNameIdentity.GetAsync(db, image.Id, set.CaptureSession!.StationCode, cancellationToken);
-                var parts = new[] { fullName, team, Extra("AgeGroup", "Age"), fields.GetValueOrDefault("CLASS"), fields["NUMBER"] }
-                    .Where(x => !string.IsNullOrWhiteSpace(x)).Select(CaptureFileNames.Part);
-                var baseStem = string.Join("_", parts);
-                if (baseStem.Length > 180) baseStem = baseStem[..180].TrimEnd('_');
-                var stem = baseStem + "_" + identity +
-                    (image.IsPrimary ? "_Team" : "") + (image.IsSecondary ? "_Secondary" : "") + (image.IsBanner ? "_Banner" : "");
+                var organization = Extra("Organization", "OrganizationName", "Organisation", "OrganisationName", "Club", "ClubName");
+                if (organization.Length == 0) organization = fields.GetValueOrDefault("LEAGUENAME", "");
+                if (string.IsNullOrWhiteSpace(organization)) organization = fields.GetValueOrDefault("SCHOOLNAME", "");
+                if (string.IsNullOrWhiteSpace(organization)) organization = Extra("League", "LeagueName", "School", "SchoolName");
+                var stem = CaptureFileNames.TeamVolume(fullName, fields["NUMBER"], team, organization, identity,
+                    image.IsPrimary, image.IsSecondary, image.IsBanner);
+                if (job.JobType != CaptureJobType.TeamVolume)
+                {
+                    var parts = new[] { fullName, team, Extra("AgeGroup", "Age"), fields.GetValueOrDefault("CLASS"), fields["NUMBER"] }
+                        .Where(x => !string.IsNullOrWhiteSpace(x)).Select(CaptureFileNames.Part);
+                    var baseStem = string.Join("_", parts);
+                    if (baseStem.Length > 180) baseStem = baseStem[..180].TrimEnd('_');
+                    stem = baseStem + "_" + identity + (image.IsPrimary ? "_Team" : "") +
+                        (image.IsSecondary ? "_Secondary" : "") + (image.IsBanner ? "_Banner" : "");
+                }
                 var filename = kind == JobImageExportKind.BatchEditingOriginals ? asset.Id + ext : stem + ext;
                 var baseName = filename;
                 for (var n = 2; !names.Add(teamFolder + "/" + filename); n++) filename = Path.GetFileNameWithoutExtension(baseName) + "_" + n.ToString("00") + ext;
                 fields["SPA"] = filename;
                 var folders = kind == JobImageExportKind.BatchEditingOriginals
                     ? new[] { "original photos" }
-                    : image.IsPrimary ? new[] { Path.Combine("All Images", teamFolder), Path.Combine("Team Photo Images", teamFolder) }
+                    : job.JobType != CaptureJobType.TeamVolume && image.IsPrimary
+                        ? new[] { Path.Combine("All Images", teamFolder), Path.Combine("Team Photo Images", teamFolder) }
                         : new[] { Path.Combine("All Images", teamFolder) };
                 foreach (var folder in folders)
                 {
@@ -230,4 +244,5 @@ public sealed class JobMediaService(PilotCaptureDbContext db, IImageAssetStore s
         finally { if (File.Exists(temporary)) File.Delete(temporary); }
     }
 }
+
 

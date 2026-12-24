@@ -1,5 +1,9 @@
 # Pilot Capture
 
+Current output rules: [File naming and Team Volume exports](file-naming.md).
+Newest design work: [Pilot FlightDeck adoption and handoff](flightdeck-adoption.md).
+These documents supersede earlier filename examples where they differ.
+
 See [buffered Action capture](action-buffered-capture.md) for SS integration, camera clock verification and capture-time team routing.
 
 For current fast-job day/hall mapping and operator navigation, see [Performance schedule import](schedule-import.md).
@@ -142,3 +146,4 @@ The current requirements and behavior are defined in [Team and Individual Photod
 ## Immediate-output modes, 28 October 2026
 
 The [five-job chooser and immediate-output requirements](immediate-output-jobs.md) define the current startup and the three active fast workflows. Team Only, Team and Individuals, and Action bypass the roster/face-analysis path. Leagues and Schools and Individual Teams are future screens. The earlier roster workspace remains a compatibility option.
+

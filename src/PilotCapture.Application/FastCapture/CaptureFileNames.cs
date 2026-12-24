@@ -14,6 +14,25 @@ public static class CaptureFileNames
         return match.Success ? match.Value : Part(name);
     }
 
+    public static string TeamVolume(string name, string? number, string? team, string? organization,
+        string identity, bool isTeam, bool isSecondary, bool isBanner) =>
+        WithIdentity(new[] { name, number, team, organization }, identity,
+            (isTeam ? "_team" : "") + (isSecondary ? "_secondary" : "") + (isBanner ? "_banner" : ""));
+
+    public static string Fast(string team, int slot, string identity, bool isTeam, bool isSecondary, bool isBanner, string color) =>
+        WithIdentity(new[] { team, slot == 0 ? null : Slot(slot) }, identity,
+            (isTeam ? "_team" : "") + (isSecondary ? "_secondary" : "") + (isBanner ? "_banner" : "") +
+            (color == "None" ? "" : "_" + Part(color).Replace("_", "")));
+
+    private static string WithIdentity(IEnumerable<string?> parts, string identity, string markers)
+    {
+        var stem = string.Join("_", parts.Select(Part).Where(p => p.Length > 0));
+        // Keep the collision guard and markers intact even with unusually long roster fields.
+        var prefixLimit = Math.Max(0, Math.Min(180, 250 - identity.Length - markers.Length));
+        if (stem.Length > prefixLimit) stem = stem[..prefixLimit].TrimEnd('_', '.');
+        return (stem.Length > 0 ? stem + "_" : "") + identity + markers;
+    }
+
     public static string Serial(long number)
     {
         if (number < 1) throw new ArgumentOutOfRangeException(nameof(number));
@@ -68,3 +87,4 @@ public sealed record CaptureColor(string Name, string Hex)
         Regex.IsMatch(color.Hex, "^#[0-9a-fA-F]{6}$");
     public string FileSuffix => Name == "None" ? "" : "_" + Name.Replace(" ", "");
 }
+

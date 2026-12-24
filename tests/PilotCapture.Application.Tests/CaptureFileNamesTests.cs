@@ -26,4 +26,21 @@ public sealed class CaptureFileNamesTests
         Assert.Equal("", CaptureColor.Defaults[0].FileSuffix);
         Assert.All(CaptureColor.Defaults, c => Assert.True(CaptureColor.IsValid(c)));
     }
+
+    [Fact]
+    public void Operator_names_order_fields_and_keep_all_selected_markers()
+    {
+        Assert.Equal("Wild_Cats_P01_10-01_team_secondary_banner_Blue",
+            CaptureFileNames.Fast("Wild Cats", 1, "10-01", true, true, true, "Blue"));
+        Assert.Equal("Wild_Cats_HC01_20-A0_team_DarkGreen",
+            CaptureFileNames.Fast("Wild Cats", -1, "20-A0", true, false, false, "Dark Green"));
+        Assert.Equal("John_Doe_15_Tigers_League_A_10-01_team_secondary_banner",
+            CaptureFileNames.TeamVolume("John Doe", "15", "Tigers", "League A", "10-01", true, true, true));
+        Assert.Equal("Unidentified_Tigers_20-01_team",
+            CaptureFileNames.TeamVolume("Unidentified", null, "Tigers", "  ", "20-01", true, false, false));
+        var longName = CaptureFileNames.TeamVolume(new string('x', 400), "15", "Tigers", "League A", "10-01", true, true, true);
+        Assert.EndsWith("_10-01_team_secondary_banner", longName);
+        Assert.True(longName.Length + 4 <= 255);
+    }
 }
+

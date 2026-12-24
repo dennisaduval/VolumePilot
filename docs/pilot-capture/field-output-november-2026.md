@@ -1,5 +1,10 @@
 # Field output changes, November 2026
 
+For current Team Volume exports and new print Team and Individuals naming,
+see [File naming](file-naming.md), updated 24 December. Its field ordering,
+lowercase pose markers and single-copy Team Volume layout supersede the
+examples below. Remaining November decisions continue to apply.
+
 These decisions follow the event-weekend test and replace earlier Primary naming
 and split print-output requirements.
 
@@ -80,3 +85,4 @@ a camera's invisible buffer. Sources are left in place.
 
 Regression coverage exercises output layout, colors, staff/Next Player behavior,
 stable export filenames, role toggles, serial rollover, queue recovery and restart.
+

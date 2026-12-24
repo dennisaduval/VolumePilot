@@ -111,7 +111,10 @@ public sealed partial class FastCaptureWindow : Window
             JobName.Text = job.Name; SourcePath.Text = job.SourceFolder; OutputPath.Text = job.OutputFolder; IndividualsPath.Text = job.IndividualsFolder;
             _settingChoices = true;
             StationName.Text = job.StationCode; StationName.IsEnabled = false;
-            OutputLayoutNotice.IsVisible = job.OutputVersion < 2;
+            OutputLayoutNotice.IsVisible = job.OutputVersion < 2 || UsesPlayers && job.OutputVersion < 3;
+            OutputLayoutNotice.Text = job.OutputVersion < 2
+                ? "This saved job retains its previous output layout. Start a new job for combined team folders and compact filenames."
+                : "This saved job retains station-before-slot filenames. Start a new job for role-first filenames and optional Secondary/Banner poses.";
             if (_colors.Count == 0) _colors = await _controller.ExecuteAsync(s => s.GetColorsAsync());
             var colorSignature = job.Id + ":" + job.CurrentColor + ":" + string.Join("|", _colors.Select(c => c.Name));
             if (PhotoColors.Tag as string != colorSignature)
@@ -152,7 +155,7 @@ public sealed partial class FastCaptureWindow : Window
             }
             if (_controller.ActionMode) UpdateActionChangeoverCue();
             var signature = job.CurrentTeamId + ":" + (UsesPlayers ? team?.CurrentPlayer : 0) + "|" +
-                string.Join('|', _snapshot.Images.Select(x => $"{x.Id}:{x.IsPrimary}:{x.IsRejected}:{x.Released}:{x.NeedsDelivery}:{x.IndividualDeliveredPath}:{x.DeliveredPath}:{x.ColorName}"));
+                string.Join('|', _snapshot.Images.Select(x => $"{x.Id}:{x.IsPrimary}:{x.IsSecondary}:{x.IsBanner}:{x.IsRejected}:{x.Released}:{x.NeedsDelivery}:{x.IndividualDeliveredPath}:{x.DeliveredPath}:{x.ColorName}"));
             if (_displaySignature != signature)
             {
                 _displaySignature = signature;
@@ -191,6 +194,10 @@ public sealed partial class FastCaptureWindow : Window
         ApplyPhotoColor.IsEnabled = !_busy && SelectedImage() is not null && _snapshot?.Job.OutputVersion >= 2;
         NextPlayerButton.IsEnabled = !_busy && _snapshot?.Job.CurrentTeamId is not null;
         PrimaryButton.IsEnabled = !_busy && UsesPlayers && SelectedImage() is not null;
+        SecondaryButton.IsVisible = BannerButton.IsVisible = UsesPlayers && _snapshot?.Job.OutputVersion >= 3;
+        SecondaryButton.IsEnabled = BannerButton.IsEnabled = !_busy && SelectedImage() is { IsRejected: false };
+        SecondaryButton.Content = SelectedImage()?.IsSecondary == true ? "Remove Secondary" : "Secondary";
+        BannerButton.Content = SelectedImage()?.IsBanner == true ? "Remove Banner" : "Banner";
         RejectButton.IsEnabled = !_busy && !_reviewBusy && SelectedImage() is not null;
         RejectButton.Content = SelectedImage()?.IsRejected == true ? "Restore" : "Reject";
         PreviewImageStatus.Text = SelectedImage() is { } selected ? ImageState(selected) : "No image selected";
@@ -398,9 +405,14 @@ public sealed partial class FastCaptureWindow : Window
         var at = DateTime.UtcNow.Ticks;
         await RunAsync(async () => { await _controller.ExecuteAsync(s => s.SelectScheduleAsync(snapshot.Job.Id, day, hall, changeoverUtcTicks: at)); ClearTeamSearch(); });
     }
-    private static string ImageState(FastCaptureImage image) =>
-        (image.PlayerNumber > 0 ? $"Player {image.PlayerNumber} · " : "") + $"{image.Sequence:0000} · " +
-        (image.IsRejected ? "REJECTED" : image.IsPrimary ? "TEAM" : "Accepted") + (image.ColorName == "None" ? "" : " · " + image.ColorName) + (image.NeedsDelivery ? " · pending" : "");
+    private static string ImageState(FastCaptureImage image)
+    {
+        var poses = string.Join(" · ", new[] { image.IsPrimary ? "TEAM" : null,
+            image.IsSecondary ? "SECONDARY" : null, image.IsBanner ? "BANNER" : null }.Where(x => x is not null));
+        var state = image.IsRejected ? "REJECTED" : poses.Length > 0 ? poses : "Accepted";
+        return (image.PlayerNumber != 0 ? CaptureFileNames.SlotLabel(image.PlayerNumber) + " · " : "") + $"{image.Sequence:0000} · " + state +
+            (image.ColorName == "None" ? "" : " · " + image.ColorName) + (image.NeedsDelivery ? " · pending" : "");
+    }
     private static Control ImageRow(FastCaptureImage image)
     {
         var row = new StackPanel { Spacing = 4, Margin = new Thickness(0, 6) };
@@ -443,6 +455,10 @@ public sealed partial class FastCaptureWindow : Window
     { if (_jobId is not null) await _controller.ExecuteAsync(s => s.NextPlayerAsync(_jobId)); });
     private async void OnPrimaryClick(object? sender, RoutedEventArgs e) => await RunAsync(async () =>
     { if (SelectedImage() is { } image) await _controller.ExecuteAsync(s => s.SetPrimaryAsync(image.Id)); });
+    private async void OnSecondaryClick(object? sender, RoutedEventArgs e) => await RunAsync(async () =>
+    { if (SelectedImage() is { } image) await _controller.ExecuteAsync(s => s.ToggleOptionalRoleAsync(image.Id, FastCaptureOptionalRole.Secondary)); });
+    private async void OnBannerClick(object? sender, RoutedEventArgs e) => await RunAsync(async () =>
+    { if (SelectedImage() is { } image) await _controller.ExecuteAsync(s => s.ToggleOptionalRoleAsync(image.Id, FastCaptureOptionalRole.Banner)); });
     private async void OnRejectClick(object? sender, RoutedEventArgs e)
     {
         if (SelectedImage() is not { } image || _reviewBusy) return;
@@ -578,4 +594,5 @@ public sealed partial class FastCaptureWindow : Window
     }
 
 }
+
 

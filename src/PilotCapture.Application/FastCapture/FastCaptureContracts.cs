@@ -1,7 +1,7 @@
 using PilotCapture.Domain;
 namespace PilotCapture.Application.FastCapture;
 
-public sealed record FastJobSettings(CaptureJobType Type, string Name, string SourceFolder, string OutputFolder, string? IndividualsFolder, int OutputVersion = 2, string? StationCode = null);
+public sealed record FastJobSettings(CaptureJobType Type, string Name, string SourceFolder, string OutputFolder, string? IndividualsFolder, int OutputVersion = 3, string? StationCode = null);
 public sealed record FastCaptureSnapshot(FastCaptureJob Job, IReadOnlyList<FastCaptureTeam> Teams, IReadOnlyList<FastCaptureImage> Images, IReadOnlyList<int> UsedPlayers);
 public interface IFastCaptureService
 {
@@ -24,7 +24,9 @@ public interface IFastCaptureService
     Task NextPlayerAsync(string jobId, CancellationToken token = default);
     Task ReviewAsync(string imageId, bool reject, CancellationToken token = default);
     Task SetPrimaryAsync(string imageId, CancellationToken token = default);
+    Task ToggleOptionalRoleAsync(string imageId, FastCaptureOptionalRole role, CancellationToken token = default);
     Task RepairPrimaryFilenameAsync(string jobId, CancellationToken token = default);
     Task<bool> ScanAsync(string jobId, CancellationToken token = default, IReadOnlyList<string>? actionPaths = null);
 }
+
 

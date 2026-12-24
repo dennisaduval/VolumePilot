@@ -46,12 +46,16 @@ public sealed class FastCaptureImage
     public string FileIdentity { get; set; } = "";
     public string ColorName { get; set; } = "None";
     public bool IsPrimary { get; set; }
+    public bool IsSecondary { get; set; }
+    public bool IsBanner { get; set; }
     public bool IsRejected { get; set; }
     public bool Released { get; set; }
     public bool NeedsDelivery { get; set; } = true;
     public string? DeliveredPath { get; set; }
     public string? IndividualDeliveredPath { get; set; }
 }
+
+public enum FastCaptureOptionalRole { Secondary, Banner }
 
 public sealed class FastCaptureRosterImport
 {
@@ -62,4 +66,5 @@ public sealed class FastCaptureRosterImport
     public string SourceDataJson { get; set; } = "";
     public string MappingJson { get; set; } = "";
 }
+
 

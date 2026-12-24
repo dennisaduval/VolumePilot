@@ -27,7 +27,7 @@ public sealed class DatabaseInitializer(PilotCaptureDbContext dbContext)
         await using var readVersion = connection.CreateCommand();
         readVersion.CommandText = "SELECT COALESCE(MAX(version), 0) FROM schema_migrations;";
         var currentVersion = Convert.ToInt32(await readVersion.ExecuteScalarAsync(cancellationToken), CultureInfo.InvariantCulture);
-        if (currentVersion >= 13)
+        if (currentVersion >= 14)
         {
             await EnsureLocalInstallationAsync(cancellationToken);
             return;
@@ -187,6 +187,16 @@ public sealed class DatabaseInitializer(PilotCaptureDbContext dbContext)
             await MarkMigrationAsync(connection, transaction, 13, cancellationToken);
             await transaction.CommitAsync(cancellationToken);
         }
+        if (currentVersion < 14)
+        {
+            await using var transaction = await connection.BeginTransactionAsync(cancellationToken);
+            await using var migrate = connection.CreateCommand();
+            migrate.Transaction = transaction;
+            migrate.CommandText = await ReadMigrationAsync("0014_fast_optional_roles.sql", cancellationToken);
+            await migrate.ExecuteNonQueryAsync(cancellationToken);
+            await MarkMigrationAsync(connection, transaction, 14, cancellationToken);
+            await transaction.CommitAsync(cancellationToken);
+        }
         await EnsureLocalInstallationAsync(cancellationToken);
         if (currentVersion < 13)
         {
@@ -241,6 +251,7 @@ public sealed class DatabaseInitializer(PilotCaptureDbContext dbContext)
         return await reader.ReadToEndAsync(cancellationToken);
     }
 }
+
 
 
 

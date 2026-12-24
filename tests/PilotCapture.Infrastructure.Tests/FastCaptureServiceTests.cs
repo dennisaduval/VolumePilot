@@ -332,7 +332,7 @@ public sealed class FastCaptureServiceTests
         }
         await env.Db.SaveChangesAsync(env.Token);
         // Reconstruct the version-9 schema before exercising the real upgrade path.
-        await env.Db.Database.ExecuteSqlRawAsync("DROP TABLE capture_file_serials; ALTER TABLE fast_capture_jobs DROP COLUMN output_version; ALTER TABLE fast_capture_jobs DROP COLUMN station_code; ALTER TABLE fast_capture_jobs DROP COLUMN current_color; ALTER TABLE fast_capture_teams DROP COLUMN player_slots; ALTER TABLE fast_capture_images DROP COLUMN file_identity; ALTER TABLE fast_capture_images DROP COLUMN color_name; ALTER TABLE local_installation DROP COLUMN custom_colors_json; ALTER TABLE capture_images DROP COLUMN secondary_opt_out; DELETE FROM schema_migrations WHERE version >= 10; DROP TABLE action_receipts; DROP TABLE action_photo_metadata; DROP TABLE action_clock_samples; DROP TABLE action_cameras; DROP TABLE action_changeovers; ALTER TABLE fast_capture_jobs DROP COLUMN action_timing_enabled; DROP INDEX ix_fast_pending_delivery; DROP INDEX ix_fast_action_progress; DROP INDEX ix_fast_capture_teams_schedule; ALTER TABLE fast_capture_teams DROP COLUMN day; ALTER TABLE fast_capture_teams DROP COLUMN hall;", env.Token);
+        await env.Db.Database.ExecuteSqlRawAsync("DROP INDEX ix_fast_secondary_slot; DROP INDEX ix_fast_banner_slot; ALTER TABLE fast_capture_images DROP COLUMN is_secondary; ALTER TABLE fast_capture_images DROP COLUMN is_banner; DROP TABLE capture_file_serials; ALTER TABLE fast_capture_jobs DROP COLUMN output_version; ALTER TABLE fast_capture_jobs DROP COLUMN station_code; ALTER TABLE fast_capture_jobs DROP COLUMN current_color; ALTER TABLE fast_capture_teams DROP COLUMN player_slots; ALTER TABLE fast_capture_images DROP COLUMN file_identity; ALTER TABLE fast_capture_images DROP COLUMN color_name; ALTER TABLE local_installation DROP COLUMN custom_colors_json; ALTER TABLE capture_images DROP COLUMN secondary_opt_out; DELETE FROM schema_migrations WHERE version >= 10; DROP TABLE action_receipts; DROP TABLE action_photo_metadata; DROP TABLE action_clock_samples; DROP TABLE action_cameras; DROP TABLE action_changeovers; ALTER TABLE fast_capture_jobs DROP COLUMN action_timing_enabled; DROP INDEX ix_fast_pending_delivery; DROP INDEX ix_fast_action_progress; DROP INDEX ix_fast_capture_teams_schedule; ALTER TABLE fast_capture_teams DROP COLUMN day; ALTER TABLE fast_capture_teams DROP COLUMN hall;", env.Token);
         await using var upgraded = new PilotCaptureDbContext(new DbContextOptionsBuilder<PilotCaptureDbContext>().UseSqlite(env.Connection).Options);
         await new DatabaseInitializer(upgraded).InitializeAsync(env.Token);
         var service = new FastCaptureService(upgraded, Path.Combine(env.Root, "media"));
@@ -480,6 +480,49 @@ public sealed class FastCaptureServiceTests
         Assert.Equal("Falcons_20-01_DarkGreen.jpg", Path.GetFileName(image.DeliveredPath));
     }
 
+    [Fact]
+    public async Task Role_first_filenames_toggle_optional_poses_without_copying_consumed_images_again()
+    {
+        await using var env = await Environment.CreateAsync(CaptureJobType.PrintOnSiteTeamAndIndividual, 3);
+        await env.Service.SetColorAsync(env.JobId, "Blue", env.Token);
+        await env.ShootAsync("first.jpg"); await env.Service.ScanAsync(env.JobId, env.Token);
+        var first = (await env.Service.GetSnapshotAsync(env.JobId, env.Token)).Images.Single();
+        Assert.Equal("Falcons_P01_10-01_team_Blue.jpg", Path.GetFileName(first.DeliveredPath));
+        await env.Service.ToggleOptionalRoleAsync(first.Id, FastCaptureOptionalRole.Secondary, env.Token);
+        await env.Service.ToggleOptionalRoleAsync(first.Id, FastCaptureOptionalRole.Banner, env.Token);
+        var selected = (await env.Service.GetSnapshotAsync(env.JobId, env.Token)).Images.Single();
+        Assert.Equal("Falcons_P01_10-01_team_secondary_banner_Blue.jpg", Path.GetFileName(selected.DeliveredPath));
+        Assert.False(File.Exists(first.DeliveredPath));
+        Assert.Single(Directory.GetFiles(Path.Combine(env.Root, "teams"), "*.jpg", SearchOption.AllDirectories));
+        await env.ShootAsync("second.jpg"); await env.Service.ScanAsync(env.JobId, env.Token);
+        var second = (await env.Service.GetSnapshotAsync(env.JobId, env.Token)).Images.Single(i => i.Id != first.Id);
+        Assert.False(second.IsSecondary); Assert.False(second.IsBanner);
+        await env.Service.ToggleOptionalRoleAsync(second.Id, FastCaptureOptionalRole.Secondary, env.Token);
+        var photos = (await env.Service.GetSnapshotAsync(env.JobId, env.Token)).Images;
+        Assert.Single(photos, i => i.IsSecondary);
+        Assert.True(photos.Single(i => i.Id == first.Id).IsBanner);
+        await env.Service.ToggleOptionalRoleAsync(second.Id, FastCaptureOptionalRole.Secondary, env.Token);
+        Assert.DoesNotContain((await env.Service.GetSnapshotAsync(env.JobId, env.Token)).Images, i => i.IsSecondary);
+        await env.Service.SelectPlayerAsync(env.JobId, -21, env.Token);
+        await env.ShootAsync("manager.jpg"); await env.Service.ScanAsync(env.JobId, env.Token);
+        Assert.Equal("Falcons_M01_10-03_team_Blue.jpg", Path.GetFileName((await env.Service.GetSnapshotAsync(env.JobId, env.Token)).Images.Single().DeliveredPath));
+        await Assert.ThrowsAsync<InvalidOperationException>(() => env.Service.ToggleOptionalRoleAsync(first.Id, FastCaptureOptionalRole.Banner, env.Token));
+        await env.Service.SelectPlayerAsync(env.JobId, 1, env.Token);
+        await env.Service.ReviewAsync(first.Id, true, env.Token);
+        photos = (await env.Service.GetSnapshotAsync(env.JobId, env.Token)).Images;
+        Assert.True(photos.Single(i => i.Id == second.Id).IsPrimary);
+        Assert.DoesNotContain(photos, i => i.IsBanner);
+        await Assert.ThrowsAsync<InvalidOperationException>(() => env.Service.ToggleOptionalRoleAsync(first.Id, FastCaptureOptionalRole.Banner, env.Token));
+        selected = photos.Single(i => i.Id == second.Id);
+        File.Delete(selected.DeliveredPath!); // A downstream watcher consumed this copy.
+        await env.Service.ToggleOptionalRoleAsync(second.Id, FastCaptureOptionalRole.Banner, env.Token);
+        selected = (await env.Service.GetSnapshotAsync(env.JobId, env.Token)).Images.Single(i => i.Id == second.Id);
+        Assert.EndsWith("_team_banner_Blue.jpg", selected.DeliveredPath!);
+        Assert.False(File.Exists(selected.DeliveredPath));
+        await new DatabaseInitializer(env.Db).InitializeAsync(env.Token); // Restart preserves the role receipt.
+        Assert.True((await env.Service.GetSnapshotAsync(env.JobId, env.Token)).Images.Single(i => i.Id == second.Id).IsBanner);
+    }
+
     private sealed class Environment : IAsyncDisposable
     {
         public string Root { get; } = Path.Combine(Path.GetTempPath(), "vp-fast-" + Guid.NewGuid().ToString("N"));
@@ -503,4 +546,5 @@ public sealed class FastCaptureServiceTests
         public async ValueTask DisposeAsync() { await Db.DisposeAsync(); await Connection.DisposeAsync(); Directory.Delete(Root, true); }
     }
 }
+
 

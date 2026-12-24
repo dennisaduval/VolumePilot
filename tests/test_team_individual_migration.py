@@ -125,6 +125,26 @@ class FastCaptureMigrationTests(unittest.TestCase):
 
 
 class FieldOutputMigrationTests(unittest.TestCase):
+    def test_optional_print_roles_upgrade_preserves_receipts_and_enforces_one_per_slot(self):
+        db = sqlite3.connect(':memory:')
+        for path in sorted(MIGRATIONS.glob('*.sql')):
+            if path.name < '0014':
+                db.executescript(path.read_text())
+        db.execute("INSERT INTO fast_capture_jobs(id,name,job_type,source_folder,output_folder,started_at_ticks,output_version) VALUES('job','Existing',2,'in','out',1,2)")
+        db.execute("INSERT INTO fast_capture_teams(id,job_id,name,folder_name,current_player) VALUES ('team','job','Tigers','Tigers',1)")
+        for image, slot in [('a', 1), ('b', 1), ('c', 2)]:
+            db.execute("INSERT INTO fast_capture_images(id,job_id,team_id,player_number,sequence,source_path,source_ticks,source_length,stored_path,sha256,is_primary,is_rejected,released,needs_delivery,delivered_path) VALUES(?, 'job','team',?,1,?,1,4,'local.jpg','hash',0,0,0,0,'existing.jpg')", (image, slot, image + '.jpg'))
+        db.executescript((MIGRATIONS / '0014_fast_optional_roles.sql').read_text())
+        self.assertEqual([(0, 0, 0, 'existing.jpg')] * 3, db.execute('SELECT is_secondary,is_banner,needs_delivery,delivered_path FROM fast_capture_images').fetchall())
+        self.assertEqual((2,), db.execute('SELECT output_version FROM fast_capture_jobs').fetchone())
+        db.execute("UPDATE fast_capture_images SET is_secondary=1,is_banner=1 WHERE id='a'")
+        with self.assertRaises(sqlite3.IntegrityError):
+            db.execute("UPDATE fast_capture_images SET is_secondary=1 WHERE id='b'")
+        with self.assertRaises(sqlite3.IntegrityError):
+            db.execute("UPDATE fast_capture_images SET is_banner=1 WHERE id='b'")
+        db.execute("UPDATE fast_capture_images SET is_secondary=1,is_banner=1 WHERE id='c'")
+        db.close()
+
     def test_upgrade_retains_legacy_jobs_and_new_serials_are_durable(self):
         db = sqlite3.connect(':memory:')
         for path in sorted(MIGRATIONS.glob('*.sql')):
@@ -139,3 +159,4 @@ class FieldOutputMigrationTests(unittest.TestCase):
         with self.assertRaises(sqlite3.IntegrityError):
             db.execute("INSERT INTO capture_file_serials(image_key,station) VALUES('a','30')")
         db.close()
+

@@ -209,7 +209,7 @@ public sealed class FastCaptureService(PilotCaptureDbContext db, string mediaRoo
         var job = await db.FastJobs.SingleAsync(x => x.Id == image.JobId, token);
         image.NeedsDelivery = true;
         image.IsRejected = reject;
-        if (reject) image.IsPrimary = false;
+        if (reject) image.IsPrimary = image.IsSecondary = image.IsBanner = false;
         await db.SaveChangesAsync(token);
         var currentTeam = job.JobType == CaptureJobType.PrintOnSiteTeamAndIndividual
             ? await db.FastTeams.SingleAsync(x => x.Id == image.TeamId, token) : null;
@@ -221,6 +221,33 @@ public sealed class FastCaptureService(PilotCaptureDbContext db, string mediaRoo
             { eligible[0].IsPrimary = true; eligible[0].Released = false; eligible[0].NeedsDelivery = true; }
             await db.SaveChangesAsync(token);
         }
+        await DeliverAsync(job, token);
+    }
+
+    public async Task ToggleOptionalRoleAsync(string imageId, FastCaptureOptionalRole role, CancellationToken token = default)
+    {
+        if (!Enum.IsDefined(role)) throw new ArgumentOutOfRangeException(nameof(role));
+        var image = await db.FastImages.SingleAsync(i => i.Id == imageId, token);
+        var job = await db.FastJobs.SingleAsync(j => j.Id == image.JobId, token);
+        var team = await db.FastTeams.SingleAsync(t => t.Id == image.TeamId, token);
+        if (job.JobType != CaptureJobType.PrintOnSiteTeamAndIndividual || job.OutputVersion < 3 ||
+            job.CurrentTeamId != image.TeamId || team.CurrentPlayer != image.PlayerNumber)
+            throw new InvalidOperationException("Select this participant in a new Team and Individuals job to change optional poses.");
+        if (image.IsRejected) throw new InvalidOperationException("Restore this photo before selecting a pose.");
+        var enable = !(role == FastCaptureOptionalRole.Secondary ? image.IsSecondary : image.IsBanner);
+        await using var tx = await db.Database.BeginTransactionAsync(token);
+        var images = await db.FastImages.Where(i => i.TeamId == image.TeamId && i.PlayerNumber == image.PlayerNumber).ToListAsync(token);
+        foreach (var photo in images)
+        {
+            if (role == FastCaptureOptionalRole.Secondary) photo.IsSecondary = false;
+            else photo.IsBanner = false;
+            photo.NeedsDelivery = true;
+        }
+        await db.SaveChangesAsync(token); // Release the unique slot before assigning its replacement.
+        if (role == FastCaptureOptionalRole.Secondary) image.IsSecondary = enable;
+        else image.IsBanner = enable;
+        await db.SaveChangesAsync(token);
+        await tx.CommitAsync(token);
         await DeliverAsync(job, token);
     }
 
@@ -441,6 +468,10 @@ public sealed class FastCaptureService(PilotCaptureDbContext db, string mediaRoo
                 var stemV2 = CaptureFileNames.Part(JobMediaService.SafeName(team.Name)) + "_" + image.FileIdentity +
                     (image.PlayerNumber == 0 ? "" : "_" + CaptureFileNames.Slot(image.PlayerNumber)) +
                     (image.IsPrimary && !image.IsRejected ? "_team" : "") + color;
+                if (job.OutputVersion >= 3 && job.JobType == CaptureJobType.PrintOnSiteTeamAndIndividual)
+                    stemV2 = CaptureFileNames.Fast(team.Name, image.PlayerNumber, image.FileIdentity,
+                        image.IsPrimary && !image.IsRejected, image.IsSecondary && !image.IsRejected,
+                        image.IsBanner && !image.IsRejected, image.ColorName);
                 var targetV2 = Path.Combine(image.IsRejected ? RejectRoot(job.OutputFolder) : job.OutputFolder, team.FolderName, stemV2 + ".jpg");
                 image.DeliveredPath = await ReconcileCopyAsync(image, image.DeliveredPath, targetV2, token);
                 image.NeedsDelivery = false;
@@ -551,4 +582,5 @@ public sealed class FastCaptureService(PilotCaptureDbContext db, string mediaRoo
         finally { if (File.Exists(temporary)) File.Delete(temporary); }
     }
 }
+
 

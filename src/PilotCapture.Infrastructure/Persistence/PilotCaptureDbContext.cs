@@ -239,6 +239,8 @@ public sealed class PilotCaptureDbContext(DbContextOptions<PilotCaptureDbContext
             e.Property(x => x.SourcePath).UseCollation("NOCASE");
             e.HasIndex(x => new { x.JobId, x.SourcePath, x.SourceTicks, x.SourceLength }).IsUnique();
             e.HasIndex(x => new { x.TeamId, x.PlayerNumber }).IsUnique().HasFilter("is_primary = 1");
+            e.HasIndex(x => new { x.TeamId, x.PlayerNumber }, "FastSecondarySlot").IsUnique().HasFilter("is_secondary = 1").HasDatabaseName("ix_fast_secondary_slot");
+            e.HasIndex(x => new { x.TeamId, x.PlayerNumber }, "FastBannerSlot").IsUnique().HasFilter("is_banner = 1").HasDatabaseName("ix_fast_banner_slot");
             e.HasOne<FastCaptureJob>().WithMany().HasForeignKey(x => x.JobId).OnDelete(DeleteBehavior.Restrict);
             e.HasOne<FastCaptureTeam>().WithMany().HasForeignKey(x => x.TeamId).OnDelete(DeleteBehavior.Restrict);
         });
@@ -260,5 +262,6 @@ public sealed class PilotCaptureDbContext(DbContextOptions<PilotCaptureDbContext
         return result.ToString();
     }
 }
+
 
 

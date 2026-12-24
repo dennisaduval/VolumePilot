@@ -246,6 +246,7 @@ public sealed class CaptureDataStoreTests
         await new DatabaseInitializer(db).InitializeAsync(token);
         var set = await CreateCaptureSetAsync(db, token);
         var membership = await db.Memberships.SingleAsync(token);
+        (await db.Events.SingleAsync(token)).JobType = CaptureJobType.TeamVolume;
         membership.RosterNumber = "07";
         membership.SpaDataJson = "{\"POSITION\":\"Pitcher\",\"LEAGUENAME\":\"League A\",\"SPATEXT1\":\"Hello, team\"}";
         await db.SaveChangesAsync(token);
@@ -292,18 +293,26 @@ public sealed class CaptureDataStoreTests
             Assert.Equal(2, (await exporter.AssociateEditedAsync(eventId, token)).Images);
             var result = await exporter.ExportAsync(eventId, root, JobImageExportKind.EditedPng, token);
             var all = Path.Combine(result.Location, "All Images", "Test team");
-            var primary = Path.Combine(result.Location, "Team Photo Images", "Test team");
             Assert.Equal(2, Directory.GetFiles(all, "*.png").Length);
-            Assert.Single(Directory.GetFiles(primary, "*.png"));
-            Assert.True(File.Exists(Path.Combine(all, "Alex_Example_Test_team_07_10-01_Team.png")));
-            Assert.True(File.Exists(Path.Combine(all, "Alex_Example_Test_team_07_10-02_Secondary.png")));
+            Assert.False(Directory.Exists(Path.Combine(result.Location, "Team Photo Images")));
+            Assert.Equal(2, Directory.GetFiles(result.Location, "*.png", SearchOption.AllDirectories).Length);
+            Assert.True(File.Exists(Path.Combine(all, "Alex_Example_07_Test_team_League_A_10-01_team.png")));
+            Assert.True(File.Exists(Path.Combine(all, "Alex_Example_07_Test_team_League_A_10-02_secondary.png")));
             var again = await exporter.ExportAsync(eventId, root, JobImageExportKind.EditedPng, token);
             Assert.Equal(Directory.GetFiles(all, "*.png").Select(Path.GetFileName).Order(),
                 Directory.GetFiles(Path.Combine(again.Location, "All Images", "Test team"), "*.png").Select(Path.GetFileName).Order());
             await store.ApplyReviewActionAsync(images[0].Image.Id, CaptureImageReviewAction.SetSecondary, token);
             await store.ApplyReviewActionAsync(images[0].Image.Id, CaptureImageReviewAction.ToggleBanner, token);
             var allRoles = await exporter.ExportAsync(eventId, root, JobImageExportKind.EditedPng, token);
-            Assert.True(File.Exists(Path.Combine(allRoles.Location, "All Images", "Test team", "Alex_Example_Test_team_07_10-01_Team_Secondary_Banner.png")));
+            Assert.True(File.Exists(Path.Combine(allRoles.Location, "All Images", "Test team", "Alex_Example_07_Test_team_League_A_10-01_team_secondary_banner.png")));
+            membership.SourceDataJson = "[{\"Header\":\"Club\",\"Value\":\"Lower priority\"},{\"Header\":\"Organization\",\"Value\":\"North / High\"}]";
+            await db.SaveChangesAsync(token);
+            var originals = await exporter.ExportAsync(eventId, root, JobImageExportKind.Originals, token);
+            Assert.Equal(2, Directory.GetFiles(originals.Location, "*.jpg", SearchOption.AllDirectories).Length);
+            Assert.False(Directory.Exists(Path.Combine(originals.Location, "Team Photo Images")));
+            var originalName = "Alex_Example_07_Test_team_North_High_10-01_team_secondary_banner.jpg";
+            Assert.True(File.Exists(Path.Combine(originals.Location, "All Images", "Test team", originalName)));
+            Assert.Contains(originalName, await File.ReadAllTextAsync(Path.Combine(originals.Location, "All Images", "Test team", "SPA.csv"), token));
             var csv = await File.ReadAllTextAsync(Path.Combine(all, "SPA.csv"), token);
             Assert.Contains("POSITION", csv);
             Assert.Contains("LEAGUENAME", csv);
@@ -412,5 +421,6 @@ public sealed class CaptureDataStoreTests
         };
     }
 }
+
 
 

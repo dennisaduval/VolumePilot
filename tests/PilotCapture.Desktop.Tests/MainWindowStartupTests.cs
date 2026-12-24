@@ -75,6 +75,16 @@ public sealed class MainWindowStartupTests
                     portraitFast.FindControl<TextBox>("OutputPath")!.Text = ready;
                     portraitFast.FindControl<TextBox>("IndividualsPath")!.Text = individuals;
                     Complete(portraitFast.CreateConfiguredJobAsync());
+                    var optionalPose = portraitFast.FindControl<Button>("SecondaryButton")!;
+                    Assert.True(optionalPose.IsVisible);
+                    Assert.True(portraitFast.FindControl<Button>("BannerButton")!.IsVisible);
+                    surface.Measure(new Size(1000, 760));
+                    surface.Arrange(new Rect(0, 0, 1000, 760));
+                    var posePosition = optionalPose.TranslatePoint(new Point(0, 0), surface);
+                    Assert.True(posePosition.HasValue);
+                    Assert.True(posePosition.Value.Y + optionalPose.Bounds.Height <= surface.Bounds.Height,
+                        "Optional pose controls must remain within the capture surface at minimum window size.");
+                    Assert.True(optionalPose.Bounds.Height >= 64);
                     string jobId = "";
                     var controller = new FastCaptureController(provider.GetRequiredService<IServiceScopeFactory>());
                     Complete(controller.ExecuteAsync(async service =>
@@ -90,6 +100,7 @@ public sealed class MainWindowStartupTests
                     }
                     Complete(portraitFast.ImportConfiguredRosterAsync(new(jobId, "schedule.csv",
                         System.Text.Encoding.UTF8.GetBytes("TEAMNAME,ORDER\r\nFalcons,2\r\nBears,1\r\n"), 0, null, 1)));
+                    Assert.False(portraitFast.FindControl<Button>("SecondaryButton")!.IsVisible);
                     var slotButtons = portraitFast.FindControl<WrapPanel>("PlayerSlots")!.Children.OfType<Button>().ToArray();
                     Assert.Equal(39, slotButtons.Length);
                     Assert.Equal(16, portraitFast.FindControl<ComboBox>("PhotoColors")!.Items.Count);
@@ -401,5 +412,6 @@ public sealed class MainWindowStartupTests
     }
 
 }
+
 
 

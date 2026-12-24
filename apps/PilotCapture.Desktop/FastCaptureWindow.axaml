@@ -75,9 +75,11 @@
           </StackPanel>
         </StackPanel>
         <ListBox Grid.Row="1" x:Name="ImagesList" SelectionChanged="OnImageChanged" HorizontalAlignment="Stretch" ScrollViewer.HorizontalScrollBarVisibility="Disabled" />
-        <Grid Grid.Row="2" ColumnDefinitions="*,*" ColumnSpacing="8">
+        <Grid Grid.Row="2" ColumnDefinitions="*,*" RowDefinitions="Auto,Auto" ColumnSpacing="8" RowSpacing="8">
           <Button x:Name="PrimaryButton" Content="Team" MinHeight="64" FontSize="18" HorizontalAlignment="Stretch" Click="OnPrimaryClick" />
           <Button Grid.Column="1" x:Name="RejectButton" Content="Reject" MinHeight="64" FontSize="18" HorizontalAlignment="Stretch" Click="OnRejectClick" />
+          <Button Grid.Row="1" x:Name="SecondaryButton" Content="Secondary" MinHeight="64" FontSize="18" HorizontalAlignment="Stretch" Click="OnSecondaryClick" IsVisible="False" />
+          <Button Grid.Row="1" Grid.Column="1" x:Name="BannerButton" Content="Banner" MinHeight="64" FontSize="18" HorizontalAlignment="Stretch" Click="OnBannerClick" IsVisible="False" />
         </Grid>
       </Grid>
       <Border x:Name="PreviewPanel" Grid.Column="2" Background="#0B1F3A" CornerRadius="8" Padding="10">
@@ -100,4 +102,5 @@
     <Border Grid.Row="4" Background="White" Padding="12"><TextBlock x:Name="Status" Text="Create or resume a job, select a team, then start watching." FontSize="17" TextWrapping="Wrap" /></Border>
   </Grid>
 </Window>
+
 
