@@ -111,7 +111,7 @@ public sealed class JobMediaService(PilotCaptureDbContext db, IImageAssetStore s
                 fields.TryAdd("NAME", subject.DisplayName);
                 fields["NUMBER"] = member?.RosterNumber ?? fields.GetValueOrDefault("NUMBER", "");
                 // A mapped class does not remove the team of a Team Volume athlete.
-                if (job.JobType == CaptureJobType.TeamVolume || !fields.ContainsKey("CLASS"))
+                if (job.JobType == CaptureJobType.TeamAndIndividual || !fields.ContainsKey("CLASS"))
                     fields.TryAdd("TEAMNAME", member?.Group?.Name ?? "");
                 var groupKey = member?.GroupId ?? "unassigned";
                 if (!teamFolders.TryGetValue(groupKey, out var teamFolder))
@@ -149,7 +149,7 @@ public sealed class JobMediaService(PilotCaptureDbContext db, IImageAssetStore s
                 if (string.IsNullOrWhiteSpace(organization)) organization = Extra("League", "LeagueName", "School", "SchoolName");
                 var stem = CaptureFileNames.TeamVolume(fullName, fields["NUMBER"], team, organization, identity,
                     image.IsPrimary, image.IsSecondary, image.IsBanner);
-                if (job.JobType != CaptureJobType.TeamVolume)
+                if (job.JobType != CaptureJobType.TeamAndIndividual)
                 {
                     var parts = new[] { fullName, team, Extra("AgeGroup", "Age"), fields.GetValueOrDefault("CLASS"), fields["NUMBER"] }
                         .Where(x => !string.IsNullOrWhiteSpace(x)).Select(CaptureFileNames.Part);
@@ -164,7 +164,7 @@ public sealed class JobMediaService(PilotCaptureDbContext db, IImageAssetStore s
                 fields["SPA"] = filename;
                 var folders = kind == JobImageExportKind.BatchEditingOriginals
                     ? new[] { "original photos" }
-                    : job.JobType != CaptureJobType.TeamVolume && image.IsPrimary
+                    : job.JobType != CaptureJobType.TeamAndIndividual && image.IsPrimary
                         ? new[] { Path.Combine("All Images", teamFolder), Path.Combine("Team Photo Images", teamFolder) }
                         : new[] { Path.Combine("All Images", teamFolder) };
                 foreach (var folder in folders)

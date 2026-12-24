@@ -59,8 +59,10 @@ All accepted print Team and Individuals images remain in one team folder.
 Team Volume exports all non-rejected images once under
 `<job export>/All Images/<team>/`, with `SPA.csv` in each team folder.
 There is no separate `Team Photo Images` copy for Team Volume, for either JPG
-or edited PNG export. SPA refers to the actual exported filename. Earlier
-compatibility portrait job types keep their prior export layout.
+or edited PNG export. SPA refers to the actual exported filename. Team Volume
+and its shared portrait compatibility workspace persist the existing
+`TeamAndIndividual` job type and use this export contract. No new job-type
+discriminator is introduced; other job types retain their prior export layout.
 
 Database IDs, managed originals, master `Original Images`, and batch-editing
 `original photos` retain stable asset filenames. Edited PNGs still match their

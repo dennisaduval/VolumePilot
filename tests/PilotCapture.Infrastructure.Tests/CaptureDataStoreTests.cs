@@ -246,7 +246,7 @@ public sealed class CaptureDataStoreTests
         await new DatabaseInitializer(db).InitializeAsync(token);
         var set = await CreateCaptureSetAsync(db, token);
         var membership = await db.Memberships.SingleAsync(token);
-        (await db.Events.SingleAsync(token)).JobType = CaptureJobType.TeamVolume;
+        (await db.Events.SingleAsync(token)).JobType = CaptureJobType.TeamAndIndividual;
         membership.RosterNumber = "07";
         membership.SpaDataJson = "{\"POSITION\":\"Pitcher\",\"LEAGUENAME\":\"League A\",\"SPATEXT1\":\"Hello, team\"}";
         await db.SaveChangesAsync(token);
