@@ -34,6 +34,9 @@ public sealed class JobChooserWindow : Window
         var reset = new Button { Content = "Reset local Pilot Capture data…", HorizontalAlignment = HorizontalAlignment.Left };
         reset.Click += (_, _) => ResetLocalDataRequested?.Invoke();
         panel.Children.Add(reset);
+        var canonTest = new Button { Content = "Camera / folder input test · experimental", HorizontalAlignment = HorizontalAlignment.Left };
+        canonTest.Click += (_, _) => new CanonTetherTestWindow().Show(this);
+        panel.Children.Add(canonTest);
         Content = new ScrollViewer { Content = panel };
         void Add(string label, CaptureJobType type, bool enabled)
         {
