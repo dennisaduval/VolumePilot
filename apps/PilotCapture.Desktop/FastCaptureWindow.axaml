@@ -87,11 +87,11 @@
         </Border>
       </Grid>
       <Border x:Name="CaptureControls" Grid.Column="2" Background="{DynamicResource FlightDeckPanel}" CornerRadius="8" Padding="8">
-        <Grid RowDefinitions="Auto,*,Auto" RowSpacing="8">
+        <Grid RowDefinitions="Auto,Auto,*,Auto" RowSpacing="6">
           <TextBlock Text="Capture controls" FontSize="16" FontWeight="SemiBold"/>
-          <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+          <ContentControl Grid.Row="1" x:Name="PreviewControlsHost"/>
+          <ScrollViewer Grid.Row="2" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
             <StackPanel Spacing="8">
-              <ContentControl x:Name="PreviewControlsHost"/>
               <TextBlock x:Name="ActionChangeoverCue" IsVisible="False" FontSize="14" FontWeight="SemiBold" TextWrapping="Wrap" />
           <StackPanel x:Name="ColorPanel" Spacing="6" IsVisible="False">
             <TextBlock Text="Color for new photos" FontSize="14" />
@@ -113,7 +113,7 @@
           </StackPanel>
             </StackPanel>
           </ScrollViewer>
-          <Grid Grid.Row="2" ColumnDefinitions="*,*" RowDefinitions="Auto,Auto" ColumnSpacing="6" RowSpacing="6">
+          <Grid Grid.Row="3" ColumnDefinitions="*,*" RowDefinitions="Auto,Auto" ColumnSpacing="6" RowSpacing="6">
             <Button x:Name="PrimaryButton" Content="Team" HorizontalAlignment="Stretch" Click="OnPrimaryClick" />
             <Button Grid.Column="1" x:Name="RejectButton" Content="Reject" HorizontalAlignment="Stretch" Click="OnRejectClick" />
             <Button Grid.Row="1" x:Name="SecondaryButton" Content="Secondary" HorizontalAlignment="Stretch" Click="OnSecondaryClick" IsVisible="False"/>
