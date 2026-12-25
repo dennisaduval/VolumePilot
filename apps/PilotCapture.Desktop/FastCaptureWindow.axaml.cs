@@ -40,7 +40,7 @@ public sealed partial class FastCaptureWindow : Window
     private bool UsesPlayers => _type == CaptureJobType.PrintOnSiteTeamAndIndividual;
     public FastCaptureWindow(CaptureJobType type, FastCaptureController controller)
     {
-        _type = type; _controller = controller; _controller.ActionMode = type == CaptureJobType.ActionPhotography; InitializeComponent();
+        _type = type; _controller = controller; _controller.ActionMode = type == CaptureJobType.ActionPhotography; InitializeComponent(); CaptureFlightDeck.Wrap(this); PreviewControlsHost.Content = CaptureFlightDeck.CreateViewControls(Closeup); PreviewControlsHost.IsVisible = !_controller.ActionMode;
         ActionSetup.IsVisible = ActionChangeoverCue.IsVisible = _controller.ActionMode;
         ImagesList.ItemTemplate = new FuncDataTemplate<FastCaptureImage>((image, _) => image is null ? null : ImageRow(image));
         TeamSuggestions.PlacementTarget = TeamName;
@@ -419,8 +419,9 @@ public sealed partial class FastCaptureWindow : Window
         var output = image.IndividualDeliveredPath ?? image.DeliveredPath;
         row.Children.Add(new TextBlock { Text = output is null ? "Awaiting output" : Path.GetFileName(output), TextWrapping = TextWrapping.Wrap, FontSize = 17 });
         row.Children.Add(new TextBlock { Text = "Camera: " + Path.GetFileName(image.SourcePath), TextWrapping = TextWrapping.Wrap, FontSize = 14 });
-        row.Children.Add(new TextBlock { Text = ImageState(image), TextWrapping = TextWrapping.Wrap, FontSize = 15,
-            FontWeight = FontWeight.SemiBold, Foreground = image.IsRejected ? Brushes.Firebrick : Brushes.DarkBlue });
+        var state = new TextBlock { Text = ImageState(image), TextWrapping = TextWrapping.Wrap, FontSize = 15, FontWeight = FontWeight.SemiBold };
+        state.Bind(TextBlock.ForegroundProperty, new Avalonia.Markup.Xaml.MarkupExtensions.DynamicResourceExtension(image.IsRejected ? "FlightDeckError" : "FlightDeckLink"));
+        row.Children.Add(state);
         ToolTip.SetTip(row, (output ?? "No output copy acknowledged yet") + "\nCamera: " + Path.GetFileName(image.SourcePath));
         return row;
     }
@@ -507,7 +508,7 @@ public sealed partial class FastCaptureWindow : Window
             var used = _snapshot.UsedPlayers.Contains(n); var current = team.CurrentPlayer == n;
             var button = new Button { Tag = n, Content = new TextBlock { Text = $"{(used ? "✓ " : "")}{CaptureFileNames.SlotLabel(n)}", TextWrapping = TextWrapping.Wrap, FontSize = n < 0 ? 11 : 14 }, Width = 84, MinHeight = 48,
                 IsEnabled = true, FontWeight = current ? Avalonia.Media.FontWeight.Bold : Avalonia.Media.FontWeight.Normal };
-            if (current) { button.Background = Avalonia.Media.Brushes.DarkBlue; button.Foreground = Avalonia.Media.Brushes.White; }
+            if (current) { button.Bind(Button.BackgroundProperty, new Avalonia.Markup.Xaml.MarkupExtensions.DynamicResourceExtension("FlightDeckSelected")); button.Bind(Button.ForegroundProperty, new Avalonia.Markup.Xaml.MarkupExtensions.DynamicResourceExtension("FlightDeckSelectedText")); }
             ToolTip.SetTip(button, used ? $"Reopen {CaptureFileNames.SlotLabel(n)}" : $"Select {CaptureFileNames.SlotLabel(n)}");
             button.Click += OnPlayerSlotClick; PlayerSlots.Children.Add(button);
         }

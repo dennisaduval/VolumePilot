@@ -11,7 +11,7 @@ public sealed partial class App : Avalonia.Application
     private ServiceProvider? _serviceProvider;
     private IServiceScope? _windowScope;
 
-    public override void Initialize() => AvaloniaXamlLoader.Load(this);
+    public override void Initialize() { AvaloniaXamlLoader.Load(this); CaptureFlightDeck.Initialize(this); }
 
     public override void OnFrameworkInitializationCompleted()
     {

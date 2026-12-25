@@ -2,6 +2,7 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Headless;
 using Avalonia.Threading;
+using Avalonia.VisualTree;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.EntityFrameworkCore;
 using PilotCapture.Desktop;
@@ -47,7 +48,7 @@ public sealed class MainWindowStartupTests
                 var chooser = new JobChooserWindow();
                 Assert.Equal("VolumePilot | Pilot Capture", chooser.Title);
                 var canonTest = new CanonTetherTestWindow();
-                Assert.Contains("0.1.0-canon-test.2", canonTest.Title!);
+                Assert.Contains(CaptureFlightDeck.BuildVersion, canonTest.Title!);
                 var canonSurface = Assert.IsType<Grid>(canonTest.Content);
                 canonSurface.Measure(new Size(800, 650)); canonSurface.Arrange(new Rect(0, 0, 800, 650));
                 canonTest.Close();
@@ -74,6 +75,11 @@ public sealed class MainWindowStartupTests
                 Assert.True(position.HasValue);
                 Assert.True(position.Value.Y + reject.Bounds.Height <= surface.Bounds.Height, "Reject must remain within the capture surface at minimum window size.");
                 Assert.True(reject.Bounds.Height >= 64);
+                var previewControls = portraitFast.FindControl<ContentControl>("PreviewControlsHost")!;
+                Assert.IsType<VolumePilot.FlightDeck.Avalonia.FlightDeckViewControls>(previewControls.Content);
+                var sliders = ((Control)previewControls.Content!).GetVisualDescendants().OfType<Avalonia.Controls.Slider>().ToArray();
+                Assert.Equal(3, sliders.Length);
+                Assert.All(sliders, slider => Assert.True(slider.Bounds.Height > 0));
                 var posePosition = optionalPose.TranslatePoint(new Point(0, 0), surface);
                 Assert.True(posePosition.HasValue);
                 Assert.True(posePosition.Value.Y + optionalPose.Bounds.Height <= surface.Bounds.Height,

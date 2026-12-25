@@ -16,10 +16,9 @@ public sealed class JobChooserWindow : Window
     public JobChooserWindow()
     {
         Title = "VolumePilot | Pilot Capture"; Width = 780; Height = 720; MinWidth = 640; MinHeight = 640;
-        Background = new SolidColorBrush(Color.Parse("#F5F7FA"));
         var panel = new StackPanel { Spacing = 16, Margin = new Thickness(36), VerticalAlignment = VerticalAlignment.Center };
-        panel.Children.Add(new TextBlock { Text = "VolumePilot · Pilot Capture", FontSize = 18 });
-        panel.Children.Add(new TextBlock { Text = "What type of job are we shooting?", FontSize = 28, FontWeight = FontWeight.SemiBold });
+        panel.Children.Add(CaptureFlightDeck.CreateHeader());
+        panel.Children.Add(new TextBlock { Text = "What type of job are we shooting?", FontSize = 22, FontWeight = FontWeight.SemiBold });
         _jobOptions = new StackPanel { Spacing = 16 };
         panel.Children.Add(_jobOptions);
         Add("Print on site · Team Only", CaptureJobType.PrintOnSiteTeamsOnly, true);

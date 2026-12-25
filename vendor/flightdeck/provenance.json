@@ -1,0 +1,10 @@
+{
+  "design_version": "0.3.0",
+  "adapter_version": "0.1.0-preview.4",
+  "source_repository": "https://github.com/dennisaduval/Pilot-FlightDeck",
+  "source_commit": "de99fd182ccd64d883b4e13df482bfdaef2d1fa9",
+  "source_pr": "https://github.com/dennisaduval/Pilot-FlightDeck/pull/6",
+  "package": "VolumePilot.FlightDeck.Avalonia.0.1.0-preview.4.nupkg",
+  "sha256": "68a022ae14a56583fdfdbc16b32f0d93ef08e651f540b075c2ea27d13104efc0",
+  "status": "native integration preview; hardware/operator approval pending"
+}

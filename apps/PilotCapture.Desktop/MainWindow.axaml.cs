@@ -42,6 +42,7 @@ public sealed partial class MainWindow : Window
     private IReadOnlyList<CaptureImageReviewRow> _captureImageRows = [];
     private Bitmap? _selectedReviewBitmap;
     private CroppedBitmap? _selectedFaceCrop;
+    private bool _previewFramingInitialized;
     private bool _isPopulatingReviewImages;
     private ActiveCaptureSession? _activeCaptureSession;
     private bool _isPopulatingCaptureChoices;
@@ -78,6 +79,9 @@ public sealed partial class MainWindow : Window
         // The generated initializer loads XAML and assigns every named control field.
         // Loading XAML directly leaves those fields null before the event hookups.
         InitializeComponent();
+        CaptureFlightDeck.Wrap(this);
+        _previewFramingInitialized = CaptureFlightDeck.HasSavedView;
+        ReviewPreviewControlsHost.Content = CaptureFlightDeck.CreateViewControls(SelectedImagePreview);
         if (_teamVolume)
         {
             Title = "VolumePilot | Team Volume";
@@ -744,7 +748,9 @@ public sealed partial class MainWindow : Window
                 + (selected.IsBanner ? " · Banner" : string.Empty)
                 + (selected.ReviewState == CaptureImageReviewState.Rejected ? " · Rejected" : string.Empty);
 
-            if (_activeCaptureSession?.WorkflowType == CaptureWorkflowType.Portrait)
+            SelectedImagePreview.PortraitMode = _activeCaptureSession?.WorkflowType == CaptureWorkflowType.Portrait;
+            ReviewPreviewControlsHost.IsVisible = SelectedImagePreview.PortraitMode;
+            if (SelectedImagePreview.PortraitMode && !_previewFramingInitialized)
             {
                 Rect? face;
                 var faceDetectionUnavailable = false;
@@ -760,14 +766,18 @@ public sealed partial class MainWindow : Window
                 if (previewVersion != _previewVersion) return;
                 if (face is { } faceBox)
                 {
-                    _selectedFaceCrop = new CroppedBitmap(
-                        _selectedReviewBitmap,
-                        CreateExpandedFaceCrop(_selectedReviewBitmap.PixelSize, faceBox));
-                    SelectedImagePreview.Source = _selectedFaceCrop;
+                    if (!_previewFramingInitialized)
+                    {
+                        SelectedImagePreview.Center = new Point(faceBox.X + faceBox.Width / 2, faceBox.Y + faceBox.Height * 0.75);
+                        SelectedImagePreview.Zoom = Math.Clamp(1 / Math.Max(0.01, faceBox.Height * 3.5), 1, 6);
+                        _previewFramingInitialized = true;
+                    }
+                    SelectedImagePreview.Source = _selectedReviewBitmap;
                     SelectedImageStatus.Text += " · on-device face crop";
                 }
                 else
                 {
+                    SelectedImagePreview.Zoom = 1; _previewFramingInitialized = true;
                     SelectedImagePreview.Source = _selectedReviewBitmap;
                     SelectedImageStatus.Text += faceDetectionUnavailable
                         ? " · face detection unavailable; showing full image"
@@ -777,7 +787,7 @@ public sealed partial class MainWindow : Window
             else
             {
                 SelectedImagePreview.Source = _selectedReviewBitmap;
-                SelectedImageStatus.Text += " · action workflow";
+                SelectedImageStatus.Text += SelectedImagePreview.PortraitMode ? " · retained preview framing" : " · action workflow";
             }
 
             UpdateReviewControls();

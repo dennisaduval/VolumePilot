@@ -3,18 +3,18 @@
         xmlns:local="using:PilotCapture.Desktop"
         x:Class="PilotCapture.Desktop.MainWindow"
         Title="VolumePilot | Pilot Capture"
-        Background="{DynamicResource VpCloudBrush}"
-        FontFamily="Segoe UI"
+        Background="{DynamicResource FlightDeckCanvas}"
+        FontFamily="{DynamicResource FlightDeckFont}"
         Width="1280" Height="940"
         MinWidth="960" MinHeight="800">
   <Grid RowDefinitions="Auto,*">
-    <Border Grid.Row="0" Padding="24,14" Background="{DynamicResource VpNavyBrush}">
+    <Border Grid.Row="0" Padding="20,4" Background="{DynamicResource FlightDeckShell}">
       <StackPanel Orientation="Horizontal" Spacing="18" VerticalAlignment="Center">
-        <TextBlock Text="VolumePilot" FontSize="24" FontWeight="Bold" Foreground="White" VerticalAlignment="Center" />
-        <Border Width="1" Height="34" Background="#64748B" />
+
+
         <StackPanel Spacing="2" VerticalAlignment="Center">
-          <TextBlock Text="PILOT CAPTURE" FontSize="14" FontWeight="Bold" Foreground="White" />
-          <TextBlock x:Name="WorkspaceLabel" Text="0.1 · FIRST FLIGHT" FontSize="12" Foreground="#D7E3F2" />
+
+          <TextBlock x:Name="WorkspaceLabel" Text="Roster workspace" FontSize="12" Foreground="{DynamicResource FlightDeckMuted}" />
         </StackPanel>
       </StackPanel>
     </Border>
@@ -35,7 +35,7 @@
         </StackPanel>
       </Grid>
 
-      <Border Grid.Row="1" Padding="16" CornerRadius="8" BorderBrush="#DCE3ED" Background="White" BorderThickness="1">
+      <Border Grid.Row="1" Padding="16" CornerRadius="8" BorderBrush="{DynamicResource FlightDeckControlLine}" Background="{DynamicResource FlightDeckPanel}" BorderThickness="1">
         <StackPanel Spacing="12">
           <TextBlock Text="Column mapping" FontSize="18" FontWeight="SemiBold" />
           <Grid ColumnDefinitions="*,*,*" RowDefinitions="Auto,Auto,Auto" ColumnSpacing="14" RowSpacing="10">
@@ -73,10 +73,10 @@
 
       <StackPanel Grid.Row="2" Spacing="4">
         <TextBlock x:Name="RosterSummary" FontWeight="SemiBold" Text="Choose a CSV file to start a preview." />
-        <TextBlock x:Name="RosterWarnings" TextWrapping="Wrap" Foreground="#8A4B00" />
+        <TextBlock x:Name="RosterWarnings" TextWrapping="Wrap" Foreground="{DynamicResource FlightDeckWarning}" />
       </StackPanel>
 
-      <Border Grid.Row="3" Padding="12" CornerRadius="8" BorderBrush="#D0D0D0" BorderThickness="1" MaxHeight="140">
+      <Border Grid.Row="3" Padding="12" CornerRadius="8" BorderBrush="{DynamicResource FlightDeckControlLine}" BorderThickness="1" MaxHeight="140">
         <StackPanel Spacing="6">
           <TextBlock Text="Review possible same-name matches (unchecked by default)" FontWeight="SemiBold" />
           <ScrollViewer VerticalScrollBarVisibility="Auto">
@@ -85,7 +85,7 @@
         </StackPanel>
       </Border>
 
-      <Border Grid.Row="4" Padding="12" CornerRadius="8" BorderBrush="#D0D0D0" BorderThickness="1">
+      <Border Grid.Row="4" Padding="12" CornerRadius="8" BorderBrush="{DynamicResource FlightDeckControlLine}" BorderThickness="1">
         <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto">
           <ItemsControl x:Name="RosterPreviewRows">
             <ItemsControl.ItemTemplate>
@@ -114,7 +114,7 @@
             <Button Grid.Row="3" x:Name="ExportRosterButton" Content="Export new roster…" IsEnabled="False" Click="OnExportRosterClick" />
             <Button Grid.Row="3" Grid.Column="1" x:Name="ExportAssociationsButton" Content="Export image associations…" IsEnabled="False" Click="OnExportImageAssociationsClick" />
           </Grid>
-          <Border Padding="14" Background="White" CornerRadius="8">
+          <Border Padding="14" Background="{DynamicResource FlightDeckPanel}" CornerRadius="8">
             <StackPanel Spacing="8">
               <TextBlock Text="Smart Shooter 5 JPEG output folder" FontWeight="SemiBold" />
               <TextBox x:Name="SmartShooterFolderPath" IsReadOnly="True" PlaceholderText="Choose the JPEG output folder" />
@@ -125,7 +125,7 @@
               <TextBlock x:Name="ImageIngestStatus" Text="JPEGs are kept locally and copied to the master folder when it is available." TextWrapping="Wrap" />
             </StackPanel>
           </Border>
-          <Border Padding="14" Background="White" CornerRadius="8">
+          <Border Padding="14" Background="{DynamicResource FlightDeckPanel}" CornerRadius="8">
             <StackPanel Spacing="10">
               <TextBlock Text="Master VP database folder" FontSize="20" FontWeight="SemiBold" />
               <TextBox x:Name="MasterFolderPath" IsReadOnly="True" PlaceholderText="Fixed server or master PC folder" />
@@ -145,7 +145,7 @@
       </TabItem>
 
       <TabItem x:Name="ImageReviewTab" Header="Capture">
-        <Grid RowDefinitions="Auto,*,220,64" RowSpacing="10" Margin="8">
+        <Grid RowDefinitions="Auto,*,180,64" RowSpacing="10" Margin="8">
           <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
             <StackPanel Spacing="2">
               <TextBlock x:Name="ReviewSubjectTitle" Text="Team and Individual capture" FontSize="24" FontWeight="SemiBold" />
@@ -160,9 +160,9 @@
             </StackPanel>
           </Grid>
           <Grid x:Name="CaptureColumns" Grid.Row="1" ColumnDefinitions="2*,3*" ColumnSpacing="14">
-            <Border Padding="10" Background="White" CornerRadius="8">
+            <Border Padding="10" Background="{DynamicResource FlightDeckPanel}" CornerRadius="8">
               <Grid RowDefinitions="*,Auto" RowSpacing="8">
-                <Image x:Name="SelectedImagePreview" Stretch="Uniform" HorizontalAlignment="Center" />
+                <local:PortraitCropView x:Name="SelectedImagePreview" ClipToBounds="True" />
                 <TextBlock Grid.Row="1" x:Name="SelectedImageStatus" Text="Most recent image / expression closeup" TextWrapping="Wrap" FontSize="16" />
               </Grid>
             </Border>
@@ -202,19 +202,22 @@
                        ScrollViewer.HorizontalScrollBarVisibility="Disabled" />
             </Grid>
           </Grid>
-          <ListBox x:Name="CaptureImagesList" Grid.Row="2" SelectionChanged="OnReviewImageSelectionChanged"
+          <Grid Grid.Row="2" ColumnDefinitions="*,320" ColumnSpacing="12">
+          <ContentControl Grid.Column="1" x:Name="ReviewPreviewControlsHost" VerticalAlignment="Center" />
+          <ListBox x:Name="CaptureImagesList" SelectionChanged="OnReviewImageSelectionChanged"
                    ScrollViewer.HorizontalScrollBarVisibility="Visible" ScrollViewer.VerticalScrollBarVisibility="Disabled"
                    ScrollViewer.AllowAutoHide="False">
             <ListBox.ItemsPanel><ItemsPanelTemplate><StackPanel Orientation="Horizontal" /></ItemsPanelTemplate></ListBox.ItemsPanel>
             <ListBox.ItemTemplate>
               <DataTemplate x:DataType="local:CaptureImageReviewRow">
                 <StackPanel Width="116" Spacing="4" Margin="4">
-                  <Border Width="102" Height="136" Background="#0B1F3A"><Image Source="{Binding Thumbnail}" Stretch="Uniform" /></Border>
+                  <Border Width="72" Height="96" Background="{DynamicResource FlightDeckShell}"><Image Source="{Binding Thumbnail}" Stretch="Uniform" /></Border>
                   <TextBlock Text="{Binding Caption}" TextWrapping="Wrap" FontSize="13" />
                 </StackPanel>
               </DataTemplate>
             </ListBox.ItemTemplate>
           </ListBox>
+          </Grid>
           <Grid x:Name="CaptureBottomActions" Grid.Row="3" ColumnDefinitions="*,*,*,*" ColumnSpacing="12">
             <Button x:Name="SetPrimaryButton" Content="Team" HorizontalAlignment="Stretch" FontSize="20" IsEnabled="False" Click="OnSetPrimaryClick" />
             <Button Grid.Column="1" x:Name="SetSecondaryButton" Content="Secondary" HorizontalAlignment="Stretch" FontSize="20" IsEnabled="False" Click="OnSetSecondaryClick" />

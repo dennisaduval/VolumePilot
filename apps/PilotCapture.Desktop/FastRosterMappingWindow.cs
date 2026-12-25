@@ -15,20 +15,21 @@ public sealed class FastRosterMappingWindow : Window
     private readonly RosterCsvDocument _raw;
     private readonly StackPanel _columns = new() { Spacing = 10 };
     private readonly Dictionary<int, ComboBox> _uses = [];
-    private readonly TextBlock _error = new() { Foreground = Brushes.Firebrick, TextWrapping = TextWrapping.Wrap };
+    private readonly TextBlock _error = new() { TextWrapping = TextWrapping.Wrap };
     private readonly TextBlock _preview = new() { TextWrapping = TextWrapping.Wrap, FontSize = 16 };
     public NumericUpDown HeaderRow { get; } = new() { Minimum = 1, Increment = 1, Value = 1, FormatString = "0", Width = 100 };
     public IReadOnlyDictionary<int, ComboBox> ColumnUses => _uses;
 
     public FastRosterMappingWindow(string jobId, string sourceName, byte[] content)
     {
+        _error.Bind(TextBlock.ForegroundProperty, new Avalonia.Markup.Xaml.MarkupExtensions.DynamicResourceExtension("FlightDeckError"));
         _jobId = jobId; _sourceName = sourceName; _content = content;
         using var stream = new MemoryStream(content);
         _raw = RosterCsvReader.Read(stream);
         HeaderRow.Maximum = _raw.Rows.Count + 1;
         Title = "Pilot Capture | Map CSV columns"; Width = 960; Height = 700; MinWidth = 700; MinHeight = 500;
         WindowStartupLocation = WindowStartupLocation.CenterOwner;
-        Background = Brush.Parse("#F5F7FA"); FontFamily = new FontFamily("Segoe UI");
+
         var root = new Grid { RowDefinitions = new RowDefinitions("Auto,Auto,*,Auto,Auto,Auto"), RowSpacing = 12, Margin = new Thickness(20) };
         root.Children.Add(new TextBlock { Text = sourceName + "\nChoose how to use each column. All original rows and columns are retained, including ignored fields.",
             FontSize = 18, TextWrapping = TextWrapping.Wrap });
