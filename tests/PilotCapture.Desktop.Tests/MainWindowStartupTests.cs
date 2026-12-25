@@ -46,6 +46,11 @@ public sealed class MainWindowStartupTests
             {
                 var chooser = new JobChooserWindow();
                 Assert.Equal("VolumePilot | Pilot Capture", chooser.Title);
+                var canonTest = new CanonTetherTestWindow();
+                Assert.Contains("0.1.0-canon-test.1", canonTest.Title!);
+                var canonSurface = Assert.IsType<Grid>(canonTest.Content);
+                canonSurface.Measure(new Size(800, 650)); canonSurface.Arrange(new Rect(0, 0, 800, 650));
+                canonTest.Close();
                 var fast = new FastCaptureWindow(PilotCapture.Domain.CaptureJobType.ActionPhotography,
                     new FastCaptureController(provider.GetRequiredService<IServiceScopeFactory>()));
                 Assert.False(Assert.IsType<Border>(fast.FindControl<Border>("PreviewPanel")).IsVisible);

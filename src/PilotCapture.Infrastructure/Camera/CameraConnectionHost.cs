@@ -11,6 +11,7 @@ public sealed class CameraConnectionHost : IAsyncDisposable
     private readonly TaskCompletionSource _stopped = new(TaskCreationOptions.RunContinuationsAsynchronously);
     private Exception? _failure;
     private int _disposing;
+    public Exception? Failure => Volatile.Read(ref _failure);
 
     public CameraConnectionHost(ICameraConnectionSdk sdk)
     {
@@ -22,6 +23,11 @@ public sealed class CameraConnectionHost : IAsyncDisposable
     public Task<IReadOnlyList<CameraConnectionDevice>> DiscoverAsync() => ExecuteAsync(s => s.Discover());
     public Task ConnectAsync(string connectionId) => ExecuteAsync(s => { s.Connect(connectionId); return true; });
     public Task DisconnectAsync() => ExecuteAsync(s => { s.Disconnect(); return true; });
+    public Task TakeCanonTestPhotoAsync() => ExecuteAsync(s =>
+    {
+        if (s is not CanonConnectionSdk canon) throw new NotSupportedException("This provider cannot take Canon test photos.");
+        canon.TakeTestPhoto(); return true;
+    });
     private ICameraConnectionSdk? _sdk;
 
     private async Task<T> ExecuteAsync<T>(Func<ICameraConnectionSdk, T> command)

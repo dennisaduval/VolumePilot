@@ -1,8 +1,12 @@
 # Direct Canon tethering
 
-Status: transfer staging and native connection foundations implemented. No live
-photo-transfer callbacks, Capture UI integration, or verified camera compatibility
-are delivered yet.
+Status: experimental isolated Canon USB test window implemented in
+`0.1.0-canon-test.1`. See [hardware test instructions](canon-hardware-test.md).
+It includes SDK object/state callbacks, physical/software shutter reception,
+card-and-host destination requests, JPEG validation, unassigned test-folder
+publication, original-name sidecars and preview. Production job assignment,
+automatic recovery/reconnect, deduplication, full FlightDeck integration and
+verified camera compatibility remain unfinished.
 
 `CameraConnectionHost` serializes SDK commands and event polling on a dedicated
 thread (STA on Windows). `CanonConnectionSdk` loads an explicitly supplied local
@@ -10,8 +14,11 @@ EDSDK.dll, initializes COM, discovers reported camera models, opens/closes a
 session and releases references during shutdown. Its connection IDs are ephemeral
 selection tokens, not persistent camera identity or subject-assignment keys.
 The bindings compile on the development host but have not executed against the
-Windows DLL or a camera. No shutter command is exposed before transfer handling
-and assignment safeguards are connected.
+Windows DLL or a camera. Shutter control is exposed only in the isolated test
+window; its photos never enter an operational job or print folder. The test
+callback currently handles download/publication synchronously on the SDK thread,
+independently of the UI, and preserves pending bytes on failures. The more general
+transfer publisher remains separate from this first native acceptance surface.
 
 Target: Canon EOS R6 Mark II over USB on Windows x64, using the user-supplied
 EDSDK 13.21.10. Preserve existing watched-folder and Smart Shooter integration.
