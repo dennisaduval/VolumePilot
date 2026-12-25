@@ -42,21 +42,32 @@ public sealed partial class FastCaptureWindow : Window
     {
         _type = type; _controller = controller; _controller.ActionMode = type == CaptureJobType.ActionPhotography; InitializeComponent(); CaptureFlightDeck.Wrap(this); PreviewControlsHost.Content = CaptureFlightDeck.CreateViewControls(Closeup); PreviewControlsHost.IsVisible = !_controller.ActionMode;
         ActionSetup.IsVisible = ActionChangeoverCue.IsVisible = _controller.ActionMode;
-        ImagesList.ItemTemplate = new FuncDataTemplate<FastCaptureImage>((image, _) => image is null ? null : ImageRow(image));
+        ImagesList.ItemTemplate = new FuncDataTemplate<FastCaptureImage>((image, _) => image is null ? null : ImageRow(image, _controller.ActionMode));
         TeamSuggestions.PlacementTarget = TeamName;
         PerformanceSuggestions.AddHandler(InputElement.PointerReleasedEvent, OnSuggestionPicked, RoutingStrategies.Bubble, handledEventsToo: true);
         PerformanceSuggestions.ItemTemplate = new FuncDataTemplate<FastCaptureTeam>((team, _) => new TextBlock
             { Text = team is null ? "" : FastPerformanceSearch.Label(team), TextWrapping = TextWrapping.Wrap, Margin = new Thickness(6), MinHeight = 44 });
         ModeTitle.Text = type switch { CaptureJobType.PrintOnSiteTeamsOnly => "Print on site · Team Only", CaptureJobType.ActionPhotography => "Action · automatic image routing", _ => "Print on site · Team and Individuals" };
-        PlayerPanel.IsVisible = PrimaryButton.IsVisible = UsesPlayers;
+        PlayerPanel.IsVisible = PrimaryButton.IsVisible = NextPlayerButton.IsVisible = SelectionPanel.IsVisible = UsesPlayers;
         IndividualsSetup.IsVisible = false;
         ColorPanel.IsVisible = type != CaptureJobType.ActionPhotography;
         var machineStation = CaptureFileNames.Station(Environment.MachineName);
         if (machineStation.Length > 0 && machineStation.All(char.IsDigit)) StationName.Text = machineStation;
         PreviewPanel.IsVisible = type != CaptureJobType.ActionPhotography;
         if (!UsesPlayers) { Grid.SetColumn(RejectButton, 0); Grid.SetColumnSpan(RejectButton, 2); }
-        if (!UsesPlayers) { Grid.SetColumn(CaptureControls, 0); Grid.SetColumnSpan(CaptureControls, 2); }
-        if (type == CaptureJobType.ActionPhotography) Grid.SetColumnSpan(CaptureControls, 3);
+        if (!UsesPlayers)
+        {
+            CaptureWorkspace.ColumnDefinitions = new ColumnDefinitions("0,*,320");
+        }
+        if (_controller.ActionMode)
+        {
+            // Action keeps the existing camera verification, transfer and held-photo actions.
+            CaptureWorkspace.ColumnDefinitions = new ColumnDefinitions("0,*,380");
+            PreviewColumn.RowDefinitions = new RowDefinitions("0,*");
+            ImagesList.ItemsPanel = new FuncTemplate<Panel?>(() => new VirtualizingStackPanel());
+            ScrollViewer.SetVerticalScrollBarVisibility(ImagesList, Avalonia.Controls.Primitives.ScrollBarVisibility.Auto);
+            ScrollViewer.SetHorizontalScrollBarVisibility(ImagesList, Avalonia.Controls.Primitives.ScrollBarVisibility.Disabled);
+        }
         _timer.Tick += async (_, _) => { if (!_busy && !_refreshing && _jobId is not null) await RefreshAsync(); };
         Loaded += async (_, _) => { await LoadJobsAsync(); _timer.Start(); };
         Closed += (_, _) => { _closed = true; _timer.Stop(); _controller.Dispose(); Interlocked.Increment(ref _previewRequest); Preview.Source = null; Closeup.Source = null; _bitmap?.Dispose(); };
@@ -196,8 +207,8 @@ public sealed partial class FastCaptureWindow : Window
         PrimaryButton.IsEnabled = !_busy && UsesPlayers && SelectedImage() is not null;
         SecondaryButton.IsVisible = BannerButton.IsVisible = UsesPlayers && _snapshot?.Job.OutputVersion >= 3;
         SecondaryButton.IsEnabled = BannerButton.IsEnabled = !_busy && SelectedImage() is { IsRejected: false };
-        SecondaryButton.Content = SelectedImage()?.IsSecondary == true ? "Remove Secondary" : "Secondary";
-        BannerButton.Content = SelectedImage()?.IsBanner == true ? "Remove Banner" : "Banner";
+        SecondaryButton.Content = SelectedImage()?.IsSecondary == true ? "Clear Secondary" : "Secondary";
+        BannerButton.Content = SelectedImage()?.IsBanner == true ? "Clear Banner" : "Banner";
         RejectButton.IsEnabled = !_busy && !_reviewBusy && SelectedImage() is not null;
         RejectButton.Content = SelectedImage()?.IsRejected == true ? "Restore" : "Reject";
         PreviewImageStatus.Text = SelectedImage() is { } selected ? ImageState(selected) : "No image selected";
@@ -358,7 +369,7 @@ public sealed partial class FastCaptureWindow : Window
         var setting = _settingChoices; _settingChoices = true;
         _visibleTeams = FastPerformanceSearch.Find(schedule, query);
         Teams.ItemsSource = _visibleTeams.Select(t => new ComboBoxItem { Content = new TextBlock
-            { Text = FastPerformanceSearch.Label(t), TextWrapping = TextWrapping.Wrap, FontSize = 20 } }).ToArray();
+            { Text = FastPerformanceSearch.Label(t), TextWrapping = TextWrapping.Wrap, FontSize = 14 } }).ToArray();
         Teams.SelectedIndex = _visibleTeams.ToList().FindIndex(t => t.Id == snapshot.Job.CurrentTeamId);
         PerformanceSuggestions.ItemsSource = _visibleTeams;
         PerformanceSuggestions.SelectedIndex = -1;
@@ -413,13 +424,13 @@ public sealed partial class FastCaptureWindow : Window
         return (image.PlayerNumber != 0 ? CaptureFileNames.SlotLabel(image.PlayerNumber) + " · " : "") + $"{image.Sequence:0000} · " + state +
             (image.ColorName == "None" ? "" : " · " + image.ColorName) + (image.NeedsDelivery ? " · pending" : "");
     }
-    private static Control ImageRow(FastCaptureImage image)
+    private static Control ImageRow(FastCaptureImage image, bool actionMode)
     {
-        var row = new StackPanel { Spacing = 4, Margin = new Thickness(0, 6) };
+        var row = new StackPanel { Spacing = 2, Margin = new Thickness(4), Width = actionMode ? double.NaN : 176 };
         var output = image.IndividualDeliveredPath ?? image.DeliveredPath;
-        row.Children.Add(new TextBlock { Text = output is null ? "Awaiting output" : Path.GetFileName(output), TextWrapping = TextWrapping.Wrap, FontSize = 17 });
+        row.Children.Add(new TextBlock { Text = output is null ? "Awaiting output" : Path.GetFileName(output), TextWrapping = TextWrapping.Wrap, FontSize = 14 });
         row.Children.Add(new TextBlock { Text = "Camera: " + Path.GetFileName(image.SourcePath), TextWrapping = TextWrapping.Wrap, FontSize = 14 });
-        var state = new TextBlock { Text = ImageState(image), TextWrapping = TextWrapping.Wrap, FontSize = 15, FontWeight = FontWeight.SemiBold };
+        var state = new TextBlock { Text = ImageState(image), TextWrapping = TextWrapping.Wrap, FontSize = 13, FontWeight = FontWeight.SemiBold };
         state.Bind(TextBlock.ForegroundProperty, new Avalonia.Markup.Xaml.MarkupExtensions.DynamicResourceExtension(image.IsRejected ? "FlightDeckError" : "FlightDeckLink"));
         row.Children.Add(state);
         ToolTip.SetTip(row, (output ?? "No output copy acknowledged yet") + "\nCamera: " + Path.GetFileName(image.SourcePath));
@@ -506,13 +517,13 @@ public sealed partial class FastCaptureWindow : Window
         foreach (var n in slots)
         {
             var used = _snapshot.UsedPlayers.Contains(n); var current = team.CurrentPlayer == n;
-            var button = new Button { Tag = n, Content = new TextBlock { Text = $"{(used ? "✓ " : "")}{CaptureFileNames.SlotLabel(n)}", TextWrapping = TextWrapping.Wrap, FontSize = n < 0 ? 11 : 14 }, Width = 84, MinHeight = 48,
+            var button = new Button { Tag = n, Content = new TextBlock { Text = $"{(used ? "✓ " : "")}{CaptureFileNames.SlotLabel(n)}", TextWrapping = TextWrapping.Wrap, FontSize = n < 0 ? 11 : 14 }, Width = 96, MinHeight = 48,
                 IsEnabled = true, FontWeight = current ? Avalonia.Media.FontWeight.Bold : Avalonia.Media.FontWeight.Normal };
             if (current) { button.Bind(Button.BackgroundProperty, new Avalonia.Markup.Xaml.MarkupExtensions.DynamicResourceExtension("FlightDeckSelected")); button.Bind(Button.ForegroundProperty, new Avalonia.Markup.Xaml.MarkupExtensions.DynamicResourceExtension("FlightDeckSelectedText")); }
             ToolTip.SetTip(button, used ? $"Reopen {CaptureFileNames.SlotLabel(n)}" : $"Select {CaptureFileNames.SlotLabel(n)}");
             button.Click += OnPlayerSlotClick; PlayerSlots.Children.Add(button);
         }
-        var add = new Button { Content = "+5 Players", Width = 84, MinHeight = 48 };
+        var add = new Button { Content = "+5 Players", Width = 96, MinHeight = 48 };
         add.Click += async (_, _) =>
         {
             if (_jobId is { } jobId) await RunAsync(() => _controller.ExecuteAsync(s => s.AddPlayerSlotsAsync(jobId)));
@@ -595,5 +606,6 @@ public sealed partial class FastCaptureWindow : Window
     }
 
 }
+
 
 
