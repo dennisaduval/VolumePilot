@@ -1,12 +1,20 @@
 # Direct Canon tethering
 
 Status: experimental isolated Canon USB test window implemented in
-`0.1.0-canon-test.1`. See [hardware test instructions](canon-hardware-test.md).
+`0.1.0-canon-test.2`. See [hardware test instructions](canon-hardware-test.md).
 It includes SDK object/state callbacks, physical/software shutter reception,
 card-and-host destination requests, JPEG validation, unassigned test-folder
 publication, original-name sidecars and preview. Production job assignment,
 automatic recovery/reconnect, deduplication, full FlightDeck integration and
 verified camera compatibility remain unfinished.
+
+The acceptance window now shares one preview intake queue between Canon USB and
+a read-only JPEG folder source. It automatically locates the bundled x64 runtime
+under the application directory; users do not select DLLs. The private runtime
+bundle includes EDSDK.dll, EdsImage.dll, the supplied Canon agreement, restricted
+rights and third-party notices, plus a SHA-256 runtime manifest. Vendor binaries
+and license material remain outside Git. The bundle script takes a separately
+provided SDK ZIP and agreement and rejects non-x64 PE files.
 
 `CameraConnectionHost` serializes SDK commands and event polling on a dedicated
 thread (STA on Windows). `CanonConnectionSdk` loads an explicitly supplied local

@@ -1,4 +1,4 @@
-# Canon USB hardware test — 0.1.0-canon-test.1
+# Camera or folder input test — 0.1.0-canon-test.2
 
 This is an experimental Windows x64 test build, not a production release and not
 the completed FlightDeck integration. It provides an isolated Canon SDK test
@@ -10,17 +10,26 @@ transfer performance, reconnect behavior and card retention are not yet verified
 1. Extract the entire versioned build ZIP to a new folder. Run
    `PilotCapture.Desktop.exe`; no .NET installation is required. Windows may warn
    that the development executable is unsigned.
-2. Extract your Canon SDK ZIP separately. Keep `EDSDK_64/Dll/EDSDK.dll` and
-   `EDSDK_64/Dll/EdsImage.dll` together. The application ZIP does not include Canon
-   SDK binaries or manuals.
+2. Canon's Windows x64 runtime and required notices are included in the private
+   test package under `runtimes/canon/win-x64`. The application finds it
+   automatically. There is no SDK download or DLL-selection step for the user.
 3. Close Smart Shooter and EOS Utility. Use one R6 Mark II, a working USB cable,
    a charged battery/external power and a memory card with free space. Set JPEG
    capture for this first test. Leave RAW/HEIF and multi-camera testing for later.
-4. In the job chooser, open **Canon USB tethering test · experimental**. Select
-   **Choose EDSDK.dll** and choose `EDSDK_64/Dll/EDSDK.dll` from your extracted SDK.
+4. In the job chooser, open **Camera / folder input test · experimental** and
+   choose **Canon USB camera** as the source.
 5. Select **Discover cameras**, choose the reported camera, then **Connect**.
 
 ## Check
+
+Without a camera, choose **Folder of images**, then **Choose image folder**.
+Existing JPEGs are counted and the latest is previewed after file size and
+modification time are stable across two scans. New JPEGs dropped into that folder
+are detected automatically. Folder input opens originals read-only; it does not
+copy, rename, assign or print them. PNG/RAW/HEIF files are not supported by this
+JPEG intake. Switch back to Canon USB deliberately when a camera is available.
+Folder selection and Canon connections currently reset when the test window is
+closed. All selected-folder files are treated as unassigned preview inputs.
 
 - Press the camera's physical shutter once. Confirm one JPEG is shown in the
   preview, the receive count advances once, and the original remains on the card.
@@ -35,7 +44,7 @@ transfer performance, reconnect behavior and card retention are not yet verified
   setting: the test requests card-and-host output and attempts to restore its
   previous setting on disconnect. Confirm card files are still present.
 
-The window displays its separate test folder under
+For camera input, the window displays its separate test folder under
 `%LOCALAPPDATA%/VolumePilot/PilotCapture/CanonTetherTests/`. JPEGs have unique
 generated names; JSON sidecars retain original camera filenames and the raw SDK
 camera timestamp. No team/athlete is assigned and no production print output is
