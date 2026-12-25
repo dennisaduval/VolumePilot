@@ -85,6 +85,26 @@ public sealed class MainWindowStartupTests
                 Assert.True(posePosition.Value.Y + optionalPose.Bounds.Height <= surface.Bounds.Height,
                     "Optional pose controls must remain within the capture surface at minimum window size.");
                 Assert.True(optionalPose.Bounds.Height >= 44);
+                // These are logical sizes (including representative 150% scaling).
+                // Critical capture actions stay inside the shell; scrolling is
+                // reserved for the slot list and less frequent utilities.
+                foreach (var size in new[] { new Size(1000, 680), new Size(1280, 720), new Size(1536, 864), new Size(1920, 1080), new Size(1920, 1200) })
+                {
+                    surface.Measure(size); surface.Arrange(new Rect(0, 0, size.Width, size.Height));
+                    foreach (var name in new[] { "NextPlayerButton", "MonitorButton", "NextPerformanceButton", "PrimaryButton", "RejectButton", "SecondaryButton", "BannerButton" })
+                    {
+                        var action = portraitFast.FindControl<Button>(name)!;
+                        var origin = action.TranslatePoint(default, surface);
+                        Assert.True(origin.HasValue, name);
+                        Assert.True(origin.Value.X >= 0 && origin.Value.Y >= 0, name + " starts outside the capture surface");
+                        Assert.True(origin.Value.X + action.Bounds.Width <= size.Width + 1 &&
+                            origin.Value.Y + action.Bounds.Height <= size.Height + 1, name + " extends outside the capture surface");
+                        Assert.True(action.Bounds.Height >= 44, name + " is too short for touch");
+                    }
+                    Assert.True(portraitFast.FindControl<Border>("PreviewPanel")!.Bounds.Height > 180, "Keep practical image review space.");
+                }
+                surface.Measure(new Size(1000, 760)); surface.Arrange(new Rect(0, 0, 1000, 760));
+
                 var previousContext = SynchronizationContext.Current;
                 SynchronizationContext.SetSynchronizationContext(new AvaloniaSynchronizationContext(Dispatcher.UIThread, DispatcherPriority.Normal));
                 try
