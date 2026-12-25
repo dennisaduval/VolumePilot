@@ -48,21 +48,17 @@ public sealed partial class FastCaptureWindow : Window
         PerformanceSuggestions.ItemTemplate = new FuncDataTemplate<FastCaptureTeam>((team, _) => new TextBlock
             { Text = team is null ? "" : FastPerformanceSearch.Label(team), TextWrapping = TextWrapping.Wrap, Margin = new Thickness(6), MinHeight = 44 });
         ModeTitle.Text = type switch { CaptureJobType.PrintOnSiteTeamsOnly => "Print on site · Team Only", CaptureJobType.ActionPhotography => "Action · automatic image routing", _ => "Print on site · Team and Individuals" };
-        PlayerPanel.IsVisible = PrimaryButton.IsVisible = NextPlayerButton.IsVisible = SelectionPanel.IsVisible = UsesPlayers;
+        PlayerPanel.IsVisible = PrimaryButton.IsVisible = NextPlayerButton.IsVisible = UsesPlayers;
         IndividualsSetup.IsVisible = false;
         ColorPanel.IsVisible = type != CaptureJobType.ActionPhotography;
         var machineStation = CaptureFileNames.Station(Environment.MachineName);
         if (machineStation.Length > 0 && machineStation.All(char.IsDigit)) StationName.Text = machineStation;
         PreviewPanel.IsVisible = type != CaptureJobType.ActionPhotography;
         if (!UsesPlayers) { Grid.SetColumn(RejectButton, 0); Grid.SetColumnSpan(RejectButton, 2); }
-        if (!UsesPlayers)
-        {
-            CaptureWorkspace.ColumnDefinitions = new ColumnDefinitions("0,*,320");
-        }
         if (_controller.ActionMode)
         {
             // Action keeps the existing camera verification, transfer and held-photo actions.
-            CaptureWorkspace.ColumnDefinitions = new ColumnDefinitions("0,*,380");
+            CaptureWorkspace.ColumnDefinitions = new ColumnDefinitions("260,*,380");
             PreviewColumn.RowDefinitions = new RowDefinitions("0,*");
             ImagesList.ItemsPanel = new FuncTemplate<Panel?>(() => new VirtualizingStackPanel());
             ScrollViewer.SetVerticalScrollBarVisibility(ImagesList, Avalonia.Controls.Primitives.ScrollBarVisibility.Auto);
