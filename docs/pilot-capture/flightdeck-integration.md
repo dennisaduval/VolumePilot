@@ -2,7 +2,7 @@
 
 Build `0.1.0-flightdeck-preview.1` retains the existing .NET 10 / Avalonia native
 application and all four job routes. It consumes the exact private native
-`VolumePilot.FlightDeck.Avalonia` adapter **0.1.0-preview.4** of approved design
+`VolumePilot.FlightDeck.Avalonia` adapter **0.1.0-preview.5** of approved design
 contract **0.3.0**, independently versioned in the FlightDeck repository (PR6).
 No React, web view or Component Studio is embedded.
 
