@@ -1,10 +1,10 @@
 <Window xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:local="using:PilotCapture.Desktop"
         x:Class="PilotCapture.Desktop.FastCaptureWindow" Title="VolumePilot | Pilot Capture"
-        Width="1280" Height="900" MinWidth="1000" MinHeight="760" Background="#F5F7FA" FontFamily="Segoe UI">
+        Width="1280" Height="900" MinWidth="1000" MinHeight="760" Background="{DynamicResource FlightDeckCanvas}" FontFamily="{DynamicResource FlightDeckFont}">
   <Window.Styles><Style Selector="ListBoxItem"><Setter Property="HorizontalContentAlignment" Value="Stretch" /></Style></Window.Styles>
   <Grid RowDefinitions="Auto,Auto,Auto,*,Auto" RowSpacing="12" Margin="24">
     <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="10">
-      <StackPanel Spacing="4"><TextBlock Text="PILOT CAPTURE" FontSize="14" Foreground="#175CD3" /><TextBlock x:Name="ModeTitle" FontSize="28" FontWeight="SemiBold" /></StackPanel>
+      <StackPanel Spacing="4"><TextBlock x:Name="ModeTitle" FontSize="20" FontWeight="SemiBold" /></StackPanel>
       <Button Grid.Column="1" x:Name="ImportRosterButton" Content="Import roster / performance order…" Click="OnImportRosterClick" />
       <Button Grid.Column="2" Content="Choose another job type" Click="OnReturnClick" />
     </Grid>
@@ -32,7 +32,7 @@
       </Grid>
       <TextBox Grid.Row="1" x:Name="TeamName" PlaceholderText="Search team, performance number or division" FontSize="22" TextChanged="OnTeamSearchChanged" KeyDown="OnTeamSearchKeyDown" />
       <Popup x:Name="TeamSuggestions" Placement="Bottom" IsLightDismissEnabled="True">
-        <Border Background="White" BorderBrush="#175CD3" BorderThickness="1" Padding="4">
+        <Border Background="{DynamicResource FlightDeckPanel}" BorderBrush="{DynamicResource FlightDeckLink}" BorderThickness="1" Padding="4">
           <ListBox x:Name="PerformanceSuggestions" MaxHeight="280" FontSize="20" KeyDown="OnSuggestionKeyDown" />
         </Border>
       </Popup>
@@ -53,6 +53,8 @@
         <Button Grid.Row="3" Classes="forward-action" x:Name="NextPlayerButton" Content="Next Player" MinHeight="72" FontSize="22" Click="OnNextPlayerClick" />
       </Grid>
       <Grid x:Name="CaptureControls" Grid.Column="1" RowDefinitions="Auto,*,Auto" RowSpacing="10">
+        <ContentControl x:Name="PreviewControlsHost" />
+        <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
         <StackPanel Spacing="8">
           <TextBlock x:Name="ImageListTitle" Text="Incoming images" FontSize="20" FontWeight="SemiBold" />
           <StackPanel x:Name="ColorPanel" Spacing="6" IsVisible="False">
@@ -73,8 +75,9 @@
             <TextBlock x:Name="ActionClockStatus" TextWrapping="Wrap" FontSize="16" />
             <TextBlock x:Name="ActionTransferStatus" TextWrapping="Wrap" FontSize="16" />
           </StackPanel>
+        <ListBox x:Name="ImagesList" SelectionChanged="OnImageChanged" HorizontalAlignment="Stretch" ScrollViewer.HorizontalScrollBarVisibility="Disabled" MaxHeight="400" />
         </StackPanel>
-        <ListBox Grid.Row="1" x:Name="ImagesList" SelectionChanged="OnImageChanged" HorizontalAlignment="Stretch" ScrollViewer.HorizontalScrollBarVisibility="Disabled" />
+        </ScrollViewer>
         <Grid Grid.Row="2" ColumnDefinitions="*,*" RowDefinitions="Auto,Auto" ColumnSpacing="8" RowSpacing="8">
           <Button x:Name="PrimaryButton" Content="Team" MinHeight="64" FontSize="18" HorizontalAlignment="Stretch" Click="OnPrimaryClick" />
           <Button Grid.Column="1" x:Name="RejectButton" Content="Reject" MinHeight="64" FontSize="18" HorizontalAlignment="Stretch" Click="OnRejectClick" />
@@ -82,24 +85,21 @@
           <Button Grid.Row="1" Grid.Column="1" x:Name="BannerButton" Content="Banner" MinHeight="64" FontSize="18" HorizontalAlignment="Stretch" Click="OnBannerClick" IsVisible="False" />
         </Grid>
       </Grid>
-      <Border x:Name="PreviewPanel" Grid.Column="2" Background="#0B1F3A" CornerRadius="8" Padding="10">
+      <Border x:Name="PreviewPanel" Grid.Column="2" Background="{DynamicResource FlightDeckShell}" CornerRadius="8" Padding="10">
         <Grid RowDefinitions="*,Auto,Auto" RowSpacing="8">
-          <Grid ColumnDefinitions="80,*" ColumnSpacing="10">
-            <StackPanel Spacing="8">
-              <Image x:Name="Preview" Stretch="Uniform" Height="120" PointerPressed="OnPreviewPointerPressed" PointerMoved="OnPreviewPointerMoved" />
-              <TextBlock Text="Tap the head to position the closeup." Foreground="White" TextWrapping="Wrap" />
-            </StackPanel>
-            <local:PortraitCropView Grid.Column="1" x:Name="Closeup" />
+          <Grid>
+            <Image x:Name="Preview" IsVisible="False" />
+            <local:PortraitCropView x:Name="Closeup" ClipToBounds="True" />
           </Grid>
-          <TextBlock Grid.Row="1" x:Name="PreviewImageStatus" Foreground="White" FontSize="16" FontWeight="SemiBold" TextWrapping="Wrap" />
+          <TextBlock Grid.Row="1" x:Name="PreviewImageStatus" Foreground="{DynamicResource FlightDeckText}" FontSize="16" FontWeight="SemiBold" TextWrapping="Wrap" />
           <Grid Grid.Row="2" ColumnDefinitions="Auto,*" ColumnSpacing="10">
             <Button Content="Turn 180°" Click="OnInvertPreviewClick" MinHeight="48" VerticalAlignment="Bottom" />
-            <StackPanel Grid.Column="1"><TextBlock Text="Closeup zoom" Foreground="White" /><Slider x:Name="CloseupZoom" Minimum="1" Maximum="6" Value="3" ValueChanged="OnCloseupZoomChanged" MinHeight="44" /></StackPanel>
+            <StackPanel Grid.Column="1" IsVisible="False"><TextBlock Text="Closeup zoom" Foreground="{DynamicResource FlightDeckText}" /><Slider x:Name="CloseupZoom" Minimum="1" Maximum="6" Value="3" ValueChanged="OnCloseupZoomChanged" MinHeight="44" /></StackPanel>
           </Grid>
         </Grid>
       </Border>
     </Grid>
-    <Border Grid.Row="4" Background="White" Padding="12"><TextBlock x:Name="Status" Text="Create or resume a job, select a team, then start watching." FontSize="17" TextWrapping="Wrap" /></Border>
+    <Border Grid.Row="4" Background="{DynamicResource FlightDeckPanel}" Padding="12"><TextBlock x:Name="Status" Text="Create or resume a job, select a team, then start watching." FontSize="17" TextWrapping="Wrap" /></Border>
   </Grid>
 </Window>
 

@@ -27,7 +27,7 @@ public sealed class CanonTetherTestWindow : Window
     private readonly Button _capture = new() { Content = "Take test photo", IsEnabled = false };
     private readonly TextBlock _status = new() { Text = "Not connected", TextWrapping = Avalonia.Media.TextWrapping.Wrap };
     private readonly TextBox _log = new() { IsReadOnly = true, AcceptsReturn = true, Height = 110 };
-    private readonly Image _preview = new() { Stretch = Avalonia.Media.Stretch.Uniform };
+    private readonly PortraitCropView _preview = new() { Zoom = 1, Center = new Point(0.5, 0.5) };
     private readonly TextBlock _destination = new() { TextWrapping = Avalonia.Media.TextWrapping.Wrap };
     private readonly DispatcherTimer _timer = new() { Interval = TimeSpan.FromMilliseconds(150) };
     private readonly string _folder = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
@@ -42,7 +42,7 @@ public sealed class CanonTetherTestWindow : Window
     private int _sourceEpoch;
     public CanonTetherTestWindow()
     {
-        Title = "Pilot Capture 0.1.0-canon-test.2 | Camera or folder input test";
+        Title = "Pilot Capture " + CaptureFlightDeck.BuildVersion + " | Camera or folder input";
         Width = 1050; Height = 850; MinWidth = 800; MinHeight = 650;
         var body = new Grid { RowDefinitions = new RowDefinitions("Auto,Auto,Auto,Auto,*,Auto,Auto"), Margin = new Thickness(20), RowSpacing = 10 };
         body.Children.Add(new TextBlock { Text = "Camera or folder · unassigned preview", FontSize = 22 });
@@ -59,7 +59,11 @@ public sealed class CanonTetherTestWindow : Window
         body.Children.Add(_preview); Grid.SetRow(_preview, 4);
         var state = new StackPanel { Spacing = 6 }; state.Children.Add(_status);
         _destination.Text = "Camera test photos: " + _folder; state.Children.Add(_destination);
-        body.Children.Add(state); Grid.SetRow(state, 5); body.Children.Add(_log); Grid.SetRow(_log, 6); Content = body;
+        body.Children.Add(state); Grid.SetRow(state, 5);
+        var footer = new Grid { ColumnDefinitions = new ColumnDefinitions("*,420"), ColumnSpacing = 12 };
+        footer.Children.Add(_log);
+        var viewControls = CaptureFlightDeck.CreateViewControls(_preview); footer.Children.Add(viewControls); Grid.SetColumn(viewControls, 1);
+        body.Children.Add(footer); Grid.SetRow(footer, 6); Content = body; CaptureFlightDeck.Wrap(this);
         _browse.Click += async (_, _) =>
         {
             var folders = await StorageProvider.OpenFolderPickerAsync(new FolderPickerOpenOptions { Title = "Choose image folder", AllowMultiple = false });
