@@ -2,7 +2,9 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Layout;
 using Avalonia.Media;
+using Avalonia.Markup.Xaml.MarkupExtensions;
 using PilotCapture.Domain;
+
 namespace PilotCapture.Desktop;
 
 public sealed class JobChooserWindow : Window
@@ -11,36 +13,75 @@ public sealed class JobChooserWindow : Window
     public event Action? LegacySelected;
     public event Action? TeamVolumeSelected;
     public event Action? ResetLocalDataRequested;
-    private readonly StackPanel _jobOptions;
-    public void DisableJobOptions() => _jobOptions.IsEnabled = false;
+    private readonly Grid _jobOptions;
+    private readonly Button _legacy;
+    public void DisableJobOptions() { _jobOptions.IsEnabled = false; _legacy.IsEnabled = false; }
+
     public JobChooserWindow()
     {
-        Title = "VolumePilot | Pilot Capture"; Width = 780; Height = 720; MinWidth = 640; MinHeight = 640;
-        var panel = new StackPanel { Spacing = 16, Margin = new Thickness(36), VerticalAlignment = VerticalAlignment.Center };
-        panel.Children.Add(CaptureFlightDeck.CreateHeader());
-        panel.Children.Add(new TextBlock { Text = "What type of job are we shooting?", FontSize = 22, FontWeight = FontWeight.SemiBold });
-        _jobOptions = new StackPanel { Spacing = 16 };
-        panel.Children.Add(_jobOptions);
-        Add("Print on site · Team Only", CaptureJobType.PrintOnSiteTeamsOnly, true);
-        Add("Print on site · Team and Individuals", CaptureJobType.PrintOnSiteTeamAndIndividual, true);
-        Add("Action", CaptureJobType.ActionPhotography, true);
-        Add("Leagues and Schools · coming later", CaptureJobType.TeamAndIndividual, false);
-        var teamVolume = new Button { Content = "Team Volume", MinHeight = 68, FontSize = 20, HorizontalAlignment = HorizontalAlignment.Stretch };
-        teamVolume.Click += (_, _) => TeamVolumeSelected?.Invoke();
-        _jobOptions.Children.Add(teamVolume);
-        var legacy = new Button { Content = "Open previous roster workspace", HorizontalAlignment = HorizontalAlignment.Left };
-        legacy.Click += (_, _) => LegacySelected?.Invoke(); _jobOptions.Children.Add(legacy);
-        var reset = new Button { Content = "Reset local Pilot Capture data…", HorizontalAlignment = HorizontalAlignment.Left };
-        reset.Click += (_, _) => ResetLocalDataRequested?.Invoke();
-        panel.Children.Add(reset);
-        var canonTest = new Button { Content = "Camera / folder input test · experimental", HorizontalAlignment = HorizontalAlignment.Left };
-        canonTest.Click += (_, _) => new CanonTetherTestWindow().Show(this);
-        panel.Children.Add(canonTest);
-        Content = new ScrollViewer { Content = panel };
-        void Add(string label, CaptureJobType type, bool enabled)
+        Title = "VolumePilot | Pilot Capture"; Width = 1120; Height = 760; MinWidth = 640; MinHeight = 640;
+        var root = new Grid { RowDefinitions = new RowDefinitions("Auto,*") };
+        root.Children.Add(CaptureFlightDeck.CreateHeader());
+        var body = new Grid { ColumnDefinitions = new ColumnDefinitions("2*,*"), RowDefinitions = new RowDefinitions("Auto,*"), ColumnSpacing = 12, RowSpacing = 10, Margin = new Thickness(12) };
+        var heading = new TextBlock { Text = "Choose a capture workflow", FontSize = 22, FontWeight = FontWeight.SemiBold };
+        body.Children.Add(heading); Grid.SetColumnSpan(heading, 2);
+        _jobOptions = new Grid { ColumnDefinitions = new ColumnDefinitions("*,*"), RowDefinitions = new RowDefinitions("Auto,Auto,Auto"), ColumnSpacing = 8, RowSpacing = 8 };
+        var workflows = Surface(_jobOptions);
+        body.Children.Add(workflows); Grid.SetRow(workflows, 1);
+
+        AddCard("Print on site · Team Only", "Team and performance capture", 0, 0, () => JobSelected?.Invoke(CaptureJobType.PrintOnSiteTeamsOnly));
+        AddCard("Print on site · Team and Individuals", "Player slots and team image selection", 0, 1, () => JobSelected?.Invoke(CaptureJobType.PrintOnSiteTeamAndIndividual));
+        AddCard("Team Volume", "Roster-based team and individual sessions", 1, 0, () => TeamVolumeSelected?.Invoke());
+        AddCard("Action Photography", "Automatic event photo routing", 1, 1, () => JobSelected?.Invoke(CaptureJobType.ActionPhotography));
+        AddCard("Leagues and Schools", "Coming later", 2, 0, null);
+
+        var utilities = new StackPanel { Spacing = 8 };
+        utilities.Children.Add(new TextBlock { Text = "Utilities", FontSize = 16, FontWeight = FontWeight.SemiBold });
+        _legacy = Utility("Open previous roster workspace", () => LegacySelected?.Invoke());
+        utilities.Children.Add(_legacy);
+        utilities.Children.Add(Utility("Camera / folder input test", () => new CanonTetherTestWindow().Show(this)));
+        utilities.Children.Add(new TextBlock { Text = "Camera test is experimental.", FontSize = 12, TextWrapping = TextWrapping.Wrap });
+        var localData = new StackPanel { Spacing = 6 };
+        localData.Children.Add(new TextBlock { Text = "Operational data reset is separate from interface preferences.", FontSize = 12, TextWrapping = TextWrapping.Wrap });
+        localData.Children.Add(Utility("Reset local Pilot Capture data…", () => ResetLocalDataRequested?.Invoke()));
+        utilities.Children.Add(new Expander { Header = "Local data settings", Content = localData });
+
+        var utilitySurface = Surface(utilities); body.Children.Add(utilitySurface); Grid.SetRow(utilitySurface, 1); Grid.SetColumn(utilitySurface, 1);
+        var scroll = new ScrollViewer { Content = body, VerticalScrollBarVisibility = Avalonia.Controls.Primitives.ScrollBarVisibility.Auto };
+        root.Children.Add(scroll); Grid.SetRow(scroll, 1); Content = root;
+        void ApplyWidth(double width)
         {
-            var button = new Button { Content = label, MinHeight = 68, FontSize = 20, HorizontalAlignment = HorizontalAlignment.Stretch, IsEnabled = enabled };
-            button.Click += (_, _) => JobSelected?.Invoke(type); _jobOptions.Children.Add(button);
+            var narrow = width < 850;
+            body.ColumnDefinitions = new ColumnDefinitions(narrow ? "*" : "2*,*");
+            body.RowDefinitions = new RowDefinitions(narrow ? "Auto,Auto,Auto" : "Auto,*");
+            Grid.SetColumnSpan(heading, narrow ? 1 : 2);
+            Grid.SetColumn(utilitySurface, narrow ? 0 : 1);
+            Grid.SetRow(utilitySurface, narrow ? 2 : 1);
         }
+        SizeChanged += (_, e) => ApplyWidth(e.NewSize.Width);
+
+        void AddCard(string label, string description, int row, int column, Action? action)
+        {
+            var content = new StackPanel { Spacing = 6 };
+            content.Children.Add(new TextBlock { Text = label, FontSize = 16, FontWeight = FontWeight.SemiBold, TextWrapping = TextWrapping.Wrap });
+            content.Children.Add(new TextBlock { Text = description, FontSize = 13, TextWrapping = TextWrapping.Wrap });
+            var button = new Button { Content = content, Padding = new Thickness(12), MinHeight = 100, HorizontalAlignment = HorizontalAlignment.Stretch,
+                HorizontalContentAlignment = HorizontalAlignment.Stretch, VerticalContentAlignment = VerticalAlignment.Center, IsEnabled = action is not null };
+            button.Click += (_, _) => action?.Invoke();
+            _jobOptions.Children.Add(button); Grid.SetRow(button, row); Grid.SetColumn(button, column);
+            if (action is null) Grid.SetColumnSpan(button, 2);
+        }
+    }
+
+    private static Button Utility(string title, Action action)
+    {
+        var button = new Button { Content = new TextBlock { Text = title, TextWrapping = TextWrapping.Wrap }, HorizontalAlignment = HorizontalAlignment.Stretch, HorizontalContentAlignment = HorizontalAlignment.Stretch };
+        button.Click += (_, _) => action(); return button;
+    }
+    private static Border Surface(Control content)
+    {
+        var border = new Border { Padding = new Thickness(10), CornerRadius = new CornerRadius(8), Child = content, VerticalAlignment = VerticalAlignment.Top };
+        border.Bind(Border.BackgroundProperty, new DynamicResourceExtension("FlightDeckPanel"));
+        return border;
     }
 }

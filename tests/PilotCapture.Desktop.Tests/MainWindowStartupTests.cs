@@ -74,7 +74,7 @@ public sealed class MainWindowStartupTests
                 var position = reject.TranslatePoint(new Point(0, 0), surface);
                 Assert.True(position.HasValue);
                 Assert.True(position.Value.Y + reject.Bounds.Height <= surface.Bounds.Height, "Reject must remain within the capture surface at minimum window size.");
-                Assert.True(reject.Bounds.Height >= 64);
+                Assert.True(reject.Bounds.Height >= 44);
                 var previewControls = portraitFast.FindControl<ContentControl>("PreviewControlsHost")!;
                 Assert.IsType<VolumePilot.FlightDeck.Avalonia.FlightDeckViewControls>(previewControls.Content);
                 var sliders = ((Control)previewControls.Content!).GetVisualDescendants().OfType<Avalonia.Controls.Slider>().ToArray();
@@ -84,7 +84,27 @@ public sealed class MainWindowStartupTests
                 Assert.True(posePosition.HasValue);
                 Assert.True(posePosition.Value.Y + optionalPose.Bounds.Height <= surface.Bounds.Height,
                     "Optional pose controls must remain within the capture surface at minimum window size.");
-                Assert.True(optionalPose.Bounds.Height >= 64);
+                Assert.True(optionalPose.Bounds.Height >= 44);
+                // These are logical sizes (including representative 150% scaling).
+                // Critical capture actions stay inside the shell; scrolling is
+                // reserved for the slot list and less frequent utilities.
+                foreach (var size in new[] { new Size(1000, 680), new Size(1280, 720), new Size(1536, 864), new Size(1920, 1080), new Size(1920, 1200) })
+                {
+                    surface.Measure(size); surface.Arrange(new Rect(0, 0, size.Width, size.Height));
+                    foreach (var name in new[] { "NextPlayerButton", "MonitorButton", "NextPerformanceButton", "PrimaryButton", "RejectButton", "SecondaryButton", "BannerButton" })
+                    {
+                        var action = portraitFast.FindControl<Button>(name)!;
+                        var origin = action.TranslatePoint(default, surface);
+                        Assert.True(origin.HasValue, name);
+                        Assert.True(origin.Value.X >= 0 && origin.Value.Y >= 0, name + " starts outside the capture surface");
+                        Assert.True(origin.Value.X + action.Bounds.Width <= size.Width + 1 &&
+                            origin.Value.Y + action.Bounds.Height <= size.Height + 1, name + " extends outside the capture surface");
+                        Assert.True(action.Bounds.Height >= 44, name + " is too short for touch");
+                    }
+                    Assert.True(portraitFast.FindControl<Border>("PreviewPanel")!.Bounds.Height > 180, "Keep practical image review space.");
+                }
+                surface.Measure(new Size(1000, 760)); surface.Arrange(new Rect(0, 0, 1000, 760));
+
                 var previousContext = SynchronizationContext.Current;
                 SynchronizationContext.SetSynchronizationContext(new AvaloniaSynchronizationContext(Dispatcher.UIThread, DispatcherPriority.Normal));
                 try
@@ -242,9 +262,12 @@ public sealed class MainWindowStartupTests
                     Assert.Contains("Senior", portraitFast.FindControl<TextBlock>("ActivePerformance")!.Text!);
                     Assert.Equal("Rockets", portraitFast.FindControl<TextBlock>("PlayerTeamName")!.Text);
                     surface.Measure(new Size(1000, 760)); surface.Arrange(new Rect(0, 0, 1000, 760));
-                    var capture = portraitFast.FindControl<Grid>("CaptureControls")!;
+                    var capture = portraitFast.FindControl<Border>("CaptureControls")!;
                     var previewPanel = portraitFast.FindControl<Border>("PreviewPanel")!;
-                    Assert.True(previewPanel.Bounds.X >= capture.Bounds.Right, "Preview must not overlap image filenames / review controls.");
+                    var previewOrigin = previewPanel.TranslatePoint(new Point(0, 0), surface);
+                    var captureOrigin = capture.TranslatePoint(new Point(0, 0), surface);
+                    Assert.True(previewOrigin.HasValue && captureOrigin.HasValue);
+                    Assert.True(previewOrigin.Value.X + previewPanel.Bounds.Width <= captureOrigin.Value.X, "Preview must not overlap review controls.");
                     Assert.True(capture.Bounds.Width >= 280);
                     Assert.True(portraitFast.FindControl<Button>("PrimaryButton")!.Bounds.Width >= 100);
                     Assert.True(reject.Bounds.Width >= 100);
@@ -278,7 +301,7 @@ public sealed class MainWindowStartupTests
                     PumpUntil(() => (portraitFast.FindControl<TextBlock>("Status")!.Text ?? "").Contains("last performance"));
                     Assert.Equal("Sunday", (days.SelectedItem as ComboBoxItem)?.Tag);
                     surface.Measure(new Size(1000, 760)); surface.Arrange(new Rect(0, 0, 1000, 760));
-                    Assert.True(portraitFast.FindControl<Button>("NextPlayerButton")!.Bounds.Height >= 64);
+                    Assert.True(portraitFast.FindControl<Button>("NextPlayerButton")!.Bounds.Height >= 44);
 
                     // Exercise the production controller/watcher with an existing copied JPEG
                     // whose timestamp is older than this job. No image decoding in Action mode.
@@ -425,6 +448,7 @@ public sealed class MainWindowStartupTests
     }
 
 }
+
 
 
 

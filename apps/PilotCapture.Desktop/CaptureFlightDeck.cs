@@ -7,7 +7,7 @@ namespace PilotCapture.Desktop;
 
 public static class CaptureFlightDeck
 {
-    public const string BuildVersion = "0.1.0-flightdeck-preview.1";
+    public const string BuildVersion = "0.1.0-flightdeck-preview.2";
     private static readonly string PreferencesPath = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "VolumePilot", "PilotCapture", "interface.json");
     private static FlightDeckPreferences _preferences = new();
     private static readonly List<WeakReference<FlightDeckHeader>> Headers = [];
@@ -39,7 +39,7 @@ public static class CaptureFlightDeck
     }
     public static FlightDeckHeader CreateHeader()
     {
-        var header = new FlightDeckHeader { ModuleName = "PILOT CAPTURE", BuildLabel = BuildVersion + " · FD " + FlightDeckTheme.DesignVersion };
+        var header = new FlightDeckHeader { ModuleName = "PILOT CAPTURE", BuildLabel = BuildVersion + " · layout FD 0.6.0 · native FD " + FlightDeckTheme.DesignVersion };
         Configure(header); Headers.Add(new(header));
         header.PreferencesChanged += (theme, density) =>
         {
@@ -77,3 +77,4 @@ public static class CaptureFlightDeck
         catch (Exception error) when (error is IOException or UnauthorizedAccessException) { System.Diagnostics.Trace.WriteLine("Interface preferences were not saved: " + error.Message); }
     }
 }
+

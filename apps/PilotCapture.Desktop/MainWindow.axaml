@@ -5,22 +5,11 @@
         Title="VolumePilot | Pilot Capture"
         Background="{DynamicResource FlightDeckCanvas}"
         FontFamily="{DynamicResource FlightDeckFont}"
-        Width="1280" Height="940"
-        MinWidth="960" MinHeight="800">
-  <Grid RowDefinitions="Auto,*">
-    <Border Grid.Row="0" Padding="20,4" Background="{DynamicResource FlightDeckShell}">
-      <StackPanel Orientation="Horizontal" Spacing="18" VerticalAlignment="Center">
-
-
-        <StackPanel Spacing="2" VerticalAlignment="Center">
-
-          <TextBlock x:Name="WorkspaceLabel" Text="Roster workspace" FontSize="12" Foreground="{DynamicResource FlightDeckMuted}" />
-        </StackPanel>
-      </StackPanel>
-    </Border>
-
-    <Button x:Name="ChooseJobTypeButton" Grid.Row="0" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,24,0" Content="Choose another job type" IsVisible="False" Click="OnChooseJobTypeClick" />
-    <TabControl x:Name="MainTabs" Grid.Row="1" Margin="20">
+        Width="1440" Height="900"
+        MinWidth="1000" MinHeight="680">
+  <Window.Styles><Style Selector="Button"><Setter Property="HorizontalContentAlignment" Value="Center"/><Setter Property="VerticalContentAlignment" Value="Center"/></Style></Window.Styles>
+  <Grid>
+    <TabControl x:Name="MainTabs" Margin="12">
       <TabItem Header="Roster">
       <Grid RowDefinitions="Auto,Auto,Auto,Auto,*" RowSpacing="14">
       <Grid Grid.Row="0" ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto" ColumnSpacing="14" RowSpacing="10">
@@ -101,89 +90,99 @@
 
       <TabItem x:Name="SessionTab" Header="Session &amp; files">
         <ScrollViewer VerticalScrollBarVisibility="Auto">
-        <StackPanel Spacing="16" Margin="12">
-          <TextBlock Text="Team and Individual Photoday" FontSize="26" FontWeight="SemiBold" />
-          <Grid ColumnDefinitions="*,*,*" RowDefinitions="Auto,Auto,Auto,Auto" ColumnSpacing="12" RowSpacing="12">
-            <StackPanel Spacing="4"><TextBlock Text="Job" /><ComboBox x:Name="CaptureEventCombo" SelectionChanged="OnCaptureEventChanged" /></StackPanel>
+          <StackPanel Spacing="10" Margin="4">
+            <TextBlock Text="Team and Individual Photoday" FontSize="20" FontWeight="SemiBold"/>
+            <Grid ColumnDefinitions="7*,5*" ColumnSpacing="8">
+              <StackPanel Spacing="8">
+                <Border Background="{DynamicResource FlightDeckPanel}" CornerRadius="8" Padding="10">
+                  <StackPanel Spacing="8"><TextBlock Text="Session setup" FontSize="16" FontWeight="SemiBold"/>
+          <Grid ColumnDefinitions="*,*,*" RowDefinitions="Auto,Auto,Auto" ColumnSpacing="12" RowSpacing="8">
+            <StackPanel Spacing="4"><TextBlock Text="Job" /><ComboBox HorizontalAlignment="Stretch" x:Name="CaptureEventCombo" SelectionChanged="OnCaptureEventChanged" /></StackPanel>
             <StackPanel Grid.Column="1" Spacing="4"><TextBlock Text="Photographer" /><TextBox x:Name="PhotographerName" PlaceholderText="Photographer name" /></StackPanel>
-            <StackPanel Grid.Column="2" Spacing="4"><TextBlock Text="Capture station" /><ComboBox x:Name="StationCodeCombo" SelectionChanged="OnStationCodeChanged" /></StackPanel>
-            <StackPanel Grid.Row="1" Spacing="4"><TextBlock Text="Workflow" /><ComboBox x:Name="WorkflowTypeCombo" /></StackPanel>
+            <StackPanel Grid.Column="2" Spacing="4"><TextBlock Text="Capture station" /><ComboBox HorizontalAlignment="Stretch" x:Name="StationCodeCombo" SelectionChanged="OnStationCodeChanged" /></StackPanel>
+            <StackPanel Grid.Row="1" Spacing="4"><TextBlock Text="Workflow" /><ComboBox HorizontalAlignment="Stretch" x:Name="WorkflowTypeCombo" /></StackPanel>
             <Button Grid.Row="1" Grid.Column="1" Classes="primary-action" x:Name="StartSessionButton" Content="Start session" Click="OnStartSessionClick" />
             <Button Grid.Row="1" Grid.Column="2" x:Name="EndSessionButton" Content="End session" IsEnabled="False" Click="OnEndSessionClick" />
             <TextBlock Grid.Row="2" Grid.ColumnSpan="3" x:Name="SessionStatus" Text="No active capture session." TextWrapping="Wrap" />
-            <Button Grid.Row="3" x:Name="ExportRosterButton" Content="Export new roster…" IsEnabled="False" Click="OnExportRosterClick" />
-            <Button Grid.Row="3" Grid.Column="1" x:Name="ExportAssociationsButton" Content="Export image associations…" IsEnabled="False" Click="OnExportImageAssociationsClick" />
           </Grid>
-          <Border Padding="14" Background="{DynamicResource FlightDeckPanel}" CornerRadius="8">
+                  </StackPanel>
+                </Border>
+                <Border Padding="10" Background="{DynamicResource FlightDeckPanel}" CornerRadius="8">
             <StackPanel Spacing="8">
               <TextBlock Text="Smart Shooter 5 JPEG output folder" FontWeight="SemiBold" />
               <TextBox x:Name="SmartShooterFolderPath" IsReadOnly="True" PlaceholderText="Choose the JPEG output folder" />
-              <StackPanel Orientation="Horizontal" Spacing="10">
+              <StackPanel Orientation="Horizontal" Spacing="6">
                 <Button Content="Choose folder…" Click="OnChooseSmartShooterFolderClick" />
                 <Button x:Name="MonitorFolderButton" Content="Start monitoring" IsEnabled="False" Click="OnMonitorFolderClick" />
               </StackPanel>
               <TextBlock x:Name="ImageIngestStatus" Text="JPEGs are kept locally and copied to the master folder when it is available." TextWrapping="Wrap" />
             </StackPanel>
           </Border>
-          <Border Padding="14" Background="{DynamicResource FlightDeckPanel}" CornerRadius="8">
-            <StackPanel Spacing="10">
-              <TextBlock Text="Master VP database folder" FontSize="20" FontWeight="SemiBold" />
-              <TextBox x:Name="MasterFolderPath" IsReadOnly="True" PlaceholderText="Fixed server or master PC folder" />
-              <StackPanel Orientation="Horizontal" Spacing="10">
-                <Button Content="Choose master folder…" Click="OnChooseMasterFolderClick" />
-                <Button Content="Publish originals / retry" Click="OnPublishOriginalsClick" />
-                <Button Content="Associate edited PNGs" Click="OnAssociateEditedClick" />
+
               </StackPanel>
+              <StackPanel Grid.Column="1" Spacing="8">
+          <Border Padding="10" Background="{DynamicResource FlightDeckPanel}" CornerRadius="8">
+            <StackPanel Spacing="10">
+              <TextBlock Text="Master VP database folder" FontSize="16" FontWeight="SemiBold" />
+              <TextBox x:Name="MasterFolderPath" IsReadOnly="True" PlaceholderText="Fixed server or master PC folder" />
+              <WrapPanel>
+                <Button Margin="0,0,4,4" Content="Choose master folder…" Click="OnChooseMasterFolderClick" />
+                <Button Margin="0,0,4,4" Content="Publish originals / retry" Click="OnPublishOriginalsClick" />
+                <Button Margin="0,0,4,4" Content="Associate edited PNGs" Click="OnAssociateEditedClick" />
+              </WrapPanel>
               <TextBlock x:Name="MediaStatus" Text="Local originals remain available during a server outage." TextWrapping="Wrap" />
-              <TextBlock Text="Export images" FontSize="20" FontWeight="SemiBold" />
-              <ComboBox x:Name="ExportKindCombo" />
-              <Button Classes="primary-action" Content="Export job folder…" Click="OnExportJobClick" />
             </StackPanel>
           </Border>
-        </StackPanel>
+                <Border Background="{DynamicResource FlightDeckPanel}" CornerRadius="8" Padding="10">
+                 <StackPanel Spacing="6">
+                  <TextBlock Text="Exports" FontSize="16" FontWeight="SemiBold"/>
+            <WrapPanel><Button Margin="0,0,4,4" x:Name="ExportRosterButton" Content="Export roster…" IsEnabled="False" Click="OnExportRosterClick" />
+            <Button Margin="0,0,4,4" x:Name="ExportAssociationsButton" Content="Export image associations…" IsEnabled="False" Click="OnExportImageAssociationsClick" /></WrapPanel>
+              <TextBlock Text="Export images" FontSize="14" FontWeight="SemiBold" />
+              <ComboBox x:Name="ExportKindCombo" />
+              <Button Classes="primary-action" Content="Export job folder…" Click="OnExportJobClick" />
+                 </StackPanel>
+                </Border>
+              </StackPanel>
+            </Grid>
+          </StackPanel>
         </ScrollViewer>
       </TabItem>
 
       <TabItem x:Name="ImageReviewTab" Header="Capture">
-        <Grid RowDefinitions="Auto,*,180,64" RowSpacing="10" Margin="8">
+        <Grid RowDefinitions="Auto,*" RowSpacing="8" Margin="4">
           <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
             <StackPanel Spacing="2">
-              <TextBlock x:Name="ReviewSubjectTitle" Text="Team and Individual capture" FontSize="24" FontWeight="SemiBold" />
-              <TextBlock x:Name="ReviewStatus" Text="Start a session, then select an athlete." TextWrapping="Wrap" />
+              <TextBlock x:Name="ReviewSubjectTitle" Text="Team and Individual capture" FontSize="20" FontWeight="SemiBold" />
+              <TextBlock x:Name="ReviewStatus" Text="Start a session, then select an athlete." TextWrapping="Wrap" FontSize="13" />
             </StackPanel>
             <StackPanel Grid.Column="1" Spacing="4">
               <StackPanel x:Name="TeamVolumeActions" IsVisible="False" Orientation="Horizontal" Spacing="8">
-                <Button x:Name="AddTeamButton" Content="Add Team" MinHeight="44" Click="OnAddTeamClick" />
-                <Button x:Name="AddPlayerButton" Content="Add Player" MinHeight="44" Click="OnAddPlayerClick" />
+                <Button x:Name="AddTeamButton" Content="Add Team" Click="OnAddTeamClick" />
+                <Button x:Name="AddPlayerButton" Content="Add Player" Click="OnAddPlayerClick" />
               </StackPanel>
-              <TextBlock x:Name="AthleteCount" FontSize="18" HorizontalAlignment="Right" />
+              <TextBlock x:Name="AthleteCount" FontSize="14" HorizontalAlignment="Right" />
             </StackPanel>
           </Grid>
-          <Grid x:Name="CaptureColumns" Grid.Row="1" ColumnDefinitions="2*,3*" ColumnSpacing="14">
-            <Border Padding="10" Background="{DynamicResource FlightDeckPanel}" CornerRadius="8">
-              <Grid RowDefinitions="*,Auto" RowSpacing="8">
-                <local:PortraitCropView x:Name="SelectedImagePreview" ClipToBounds="True" />
-                <TextBlock Grid.Row="1" x:Name="SelectedImageStatus" Text="Most recent image / expression closeup" TextWrapping="Wrap" FontSize="16" />
-              </Grid>
-            </Border>
-            <ScrollViewer Grid.Column="1" VerticalScrollBarVisibility="Auto">
-              <StackPanel Spacing="8">
+          <Grid x:Name="CaptureColumns" Grid.Row="1" ColumnDefinitions="280,*,320" ColumnSpacing="8">
+            <Border Background="{DynamicResource FlightDeckPanel}" CornerRadius="8" Padding="8">
+              <Grid x:Name="SubjectColumn" RowDefinitions="Auto,*" RowSpacing="8">
+            <ScrollViewer x:Name="SubjectSearchPanel" VerticalScrollBarVisibility="Auto" MaxHeight="240">
+              <StackPanel Spacing="4">
                 <StackPanel x:Name="LeagueFilterPanel" Spacing="4">
                   <TextBlock Text="League / division" FontWeight="SemiBold" />
                   <ComboBox x:Name="LeagueCombo" SelectionChanged="OnLeagueChanged" />
                 </StackPanel>
                 <TextBox x:Name="TeamSearchBox" PlaceholderText="Search teams…" TextChanged="OnTeamSearchChanged" />
                 <ListBox x:Name="TeamSearchResults" IsVisible="False" MaxHeight="150" SelectionChanged="OnTeamResultSelected" />
-                <ComboBox x:Name="CaptureGroupCombo" PlaceholderText="Select team" SelectionChanged="OnCaptureGroupChanged" FontSize="20" />
-                <TextBox x:Name="SubjectSearchBox" PlaceholderText="Search this job by name, number or team…" TextChanged="OnSubjectSearchChanged" />
+                <ComboBox HorizontalAlignment="Stretch" x:Name="CaptureGroupCombo" PlaceholderText="Select team" SelectionChanged="OnCaptureGroupChanged" FontSize="14" />
+                <TextBox x:Name="SubjectSearchBox" PlaceholderText="Search name, number or team…" TextChanged="OnSubjectSearchChanged" />
                 <ListBox x:Name="SubjectSearchResults" IsVisible="False" MaxHeight="180" SelectionChanged="OnSearchResultSelected" />
-                <ComboBox x:Name="CaptureSubjectCombo" FontSize="20" SelectionChanged="OnAthleteSelectionChanged" />
+                <ComboBox x:Name="CaptureSubjectCombo" FontSize="14" SelectionChanged="OnAthleteSelectionChanged" />
                 <Button Classes="primary-action" x:Name="SelectSubjectButton" Content="Select athlete" IsEnabled="False" Click="OnSelectSubjectClick" />
-                <TextBlock x:Name="SelectedCaptureSubject" Text="No subject selected." TextWrapping="Wrap" FontSize="18" />
-                <Button Classes="forward-action" x:Name="NextSubjectButton" Content="Complete subject · next unphotographed" MinHeight="64" FontSize="20" IsEnabled="False" Click="OnNextSubjectClick" />
                 <Expander x:Name="WalkInPanel" Header="Add new / unrostered subject">
-                  <StackPanel Spacing="8">
-                    <Grid x:Name="ManualNameFields" ColumnDefinitions="*,*" RowDefinitions="Auto,Auto" ColumnSpacing="8" RowSpacing="6">
+                  <StackPanel Spacing="4">
+                    <Grid x:Name="ManualNameFields" ColumnDefinitions="*,*" RowDefinitions="Auto,Auto" ColumnSpacing="4" RowSpacing="6">
                       <TextBox x:Name="ManualFirstName" PlaceholderText="First name (optional)" />
                       <TextBox Grid.Column="1" x:Name="ManualLastName" PlaceholderText="Last name (optional)" />
                       <TextBox Grid.Row="1" x:Name="ManualRosterNumber" PlaceholderText="Number (optional)" />
@@ -196,40 +195,60 @@
                 </Expander>
               </StackPanel>
             </ScrollViewer>
-            <Grid x:Name="TeamRosterPanel" Grid.Column="2" IsVisible="False" RowDefinitions="Auto,*" RowSpacing="8">
-              <TextBlock Text="Players on this team" FontSize="20" FontWeight="SemiBold" />
+            <Grid x:Name="TeamRosterPanel" Grid.Row="1" IsVisible="False" RowDefinitions="Auto,*" RowSpacing="8">
+              <TextBlock Text="Players on this team" FontSize="16" FontWeight="SemiBold" />
               <ListBox x:Name="TeamAthleteList" Grid.Row="1" SelectionChanged="OnTeamAthleteSelected"
                        ScrollViewer.HorizontalScrollBarVisibility="Disabled" />
             </Grid>
-          </Grid>
-          <Grid Grid.Row="2" ColumnDefinitions="*,320" ColumnSpacing="12">
-          <ContentControl Grid.Column="1" x:Name="ReviewPreviewControlsHost" VerticalAlignment="Center" />
+              </Grid>
+            </Border>
+            <Grid Grid.Column="1" RowDefinitions="*,136" RowSpacing="8">
+            <Border Padding="8" Background="{DynamicResource FlightDeckPanel}" CornerRadius="8">
+              <Grid RowDefinitions="*,Auto" RowSpacing="8">
+                <local:PortraitCropView x:Name="SelectedImagePreview" ClipToBounds="True" />
+                <TextBlock Grid.Row="1" x:Name="SelectedImageStatus" Text="Most recent image / expression closeup" TextWrapping="Wrap" FontSize="13" />
+              </Grid>
+            </Border>
+              <Border Grid.Row="1" Background="{DynamicResource FlightDeckPanel}" CornerRadius="8" Padding="6">
           <ListBox x:Name="CaptureImagesList" SelectionChanged="OnReviewImageSelectionChanged"
                    ScrollViewer.HorizontalScrollBarVisibility="Visible" ScrollViewer.VerticalScrollBarVisibility="Disabled"
                    ScrollViewer.AllowAutoHide="False">
-            <ListBox.ItemsPanel><ItemsPanelTemplate><StackPanel Orientation="Horizontal" /></ItemsPanelTemplate></ListBox.ItemsPanel>
+            <ListBox.ItemsPanel><ItemsPanelTemplate><VirtualizingStackPanel Orientation="Horizontal" /></ItemsPanelTemplate></ListBox.ItemsPanel>
             <ListBox.ItemTemplate>
               <DataTemplate x:DataType="local:CaptureImageReviewRow">
-                <StackPanel Width="116" Spacing="4" Margin="4">
-                  <Border Width="72" Height="96" Background="{DynamicResource FlightDeckShell}"><Image Source="{Binding Thumbnail}" Stretch="Uniform" /></Border>
-                  <TextBlock Text="{Binding Caption}" TextWrapping="Wrap" FontSize="13" />
+                <StackPanel Width="104" Spacing="4" Margin="4">
+                  <Border Width="54" Height="72" Background="{DynamicResource FlightDeckShell}"><Image Source="{Binding Thumbnail}" Stretch="Uniform" /></Border>
+                  <TextBlock Text="{Binding Caption}" TextWrapping="Wrap" FontSize="12" />
                 </StackPanel>
               </DataTemplate>
             </ListBox.ItemTemplate>
           </ListBox>
-          </Grid>
-          <Grid x:Name="CaptureBottomActions" Grid.Row="3" ColumnDefinitions="*,*,*,*" ColumnSpacing="12">
-            <Button x:Name="SetPrimaryButton" Content="Team" HorizontalAlignment="Stretch" FontSize="20" IsEnabled="False" Click="OnSetPrimaryClick" />
-            <Button Grid.Column="1" x:Name="SetSecondaryButton" Content="Secondary" HorizontalAlignment="Stretch" FontSize="20" IsEnabled="False" Click="OnSetSecondaryClick" />
-            <Button Grid.Column="2" x:Name="ToggleBannerButton" Content="Banner" HorizontalAlignment="Stretch" FontSize="20" IsEnabled="False" Click="OnToggleBannerClick" />
-            <Button Grid.Column="3" x:Name="RejectImageButton" Content="Reject" HorizontalAlignment="Stretch" FontSize="20" IsEnabled="False" Click="OnRejectImageClick" />
-            <Button Grid.Column="4" x:Name="EditPlayerButton" IsVisible="False" IsEnabled="False" HorizontalAlignment="Stretch" Click="OnEditPlayerClick">
+              </Border>
+            </Grid>
+            <Border Grid.Column="2" Background="{DynamicResource FlightDeckPanel}" CornerRadius="8" Padding="8">
+              <Grid RowDefinitions="Auto,Auto,*,Auto,Auto" RowSpacing="6">
+                <TextBlock Text="Preview framing" FontSize="16" FontWeight="SemiBold"/>
+                <ContentControl Grid.Row="1" x:Name="ReviewPreviewControlsHost"/>
+          <ScrollViewer Grid.Row="2" VerticalScrollBarVisibility="Auto"><Grid x:Name="CaptureBottomActions" ColumnDefinitions="*,*" RowDefinitions="Auto,Auto,Auto" ColumnSpacing="6" RowSpacing="6">
+            <Button x:Name="SetPrimaryButton" Content="Team" HorizontalAlignment="Stretch" FontSize="14" IsEnabled="False" Click="OnSetPrimaryClick" />
+            <Button Grid.Column="1" x:Name="SetSecondaryButton" Content="Secondary" HorizontalAlignment="Stretch" FontSize="14" IsEnabled="False" Click="OnSetSecondaryClick" />
+            <Button Grid.Row="1" x:Name="ToggleBannerButton" Content="Banner" HorizontalAlignment="Stretch" FontSize="14" IsEnabled="False" Click="OnToggleBannerClick" />
+            <Button Grid.Row="1" Grid.Column="1" x:Name="RejectImageButton" Content="Reject" HorizontalAlignment="Stretch" FontSize="14" IsEnabled="False" Click="OnRejectImageClick" />
+            <Button Grid.Row="2" Grid.ColumnSpan="2" x:Name="EditPlayerButton" IsVisible="False" IsEnabled="False" HorizontalAlignment="Stretch" Click="OnEditPlayerClick">
               <TextBlock Text="Edit Player Information" TextWrapping="Wrap" />
             </Button>
+          </Grid></ScrollViewer>
+                <TextBlock Grid.Row="3" x:Name="SelectedCaptureSubject" Text="No subject selected." TextWrapping="Wrap" FontSize="13"/>
+                <Button Grid.Row="4" Classes="forward-action" x:Name="NextSubjectButton" Content="Complete &amp; next" ToolTip.Tip="Complete subject and advance to the next unphotographed athlete" HorizontalAlignment="Stretch" IsEnabled="False" Click="OnNextSubjectClick" />
+              </Grid>
+            </Border>
           </Grid>
         </Grid>
       </TabItem>
     </TabControl>
+    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,12,12,0" Spacing="8">
+      <TextBlock x:Name="WorkspaceLabel" Text="Roster workspace" FontSize="12" Foreground="{DynamicResource FlightDeckMuted}" VerticalAlignment="Center"/>
+      <Button x:Name="ChooseJobTypeButton" Content="Change job type" IsVisible="False" Click="OnChooseJobTypeClick"/>
+    </StackPanel>
   </Grid>
 </Window>
-

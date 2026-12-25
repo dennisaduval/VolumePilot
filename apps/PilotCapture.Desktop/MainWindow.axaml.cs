@@ -88,14 +88,13 @@ public sealed partial class MainWindow : Window
             ChooseJobTypeButton.IsVisible = true;
             WorkspaceLabel.Text = "TEAM VOLUME";
             FullNameMapping.IsVisible = TeamRosterPanel.IsVisible = TeamVolumeActions.IsVisible = EditPlayerButton.IsVisible = true;
-            CaptureColumns.ColumnDefinitions = new ColumnDefinitions("1.15*,0.85*,1.25*");
-            CaptureBottomActions.ColumnDefinitions = new ColumnDefinitions("*,*,*,*,1.3*");
             ManualNameFields.IsVisible = CreateManualSubjectButton.IsVisible = false;
             WalkInPanel.Header = "Add unidentified subject";
             LeagueFilterPanel.IsVisible = CaptureSubjectCombo.IsVisible = SelectSubjectButton.IsVisible = false;
             RosterContextLabel.Text = "Division / school / sport (optional)";
             TeamSearchBox.PlaceholderText = "Search all teams…";
         }
+        if (!_teamVolume) { SubjectColumn.RowDefinitions = new RowDefinitions("*,0"); SubjectSearchPanel.MaxHeight = double.PositiveInfinity; }
         EventName.TextChanged += (_, _) => UpdateImportAvailability();
         PhotographerName.TextChanged += (_, _) => UpdateCaptureControls();
         UnidentifiedSubjectName.TextChanged += (_, _) => UpdateCaptureControls();
@@ -1471,5 +1470,6 @@ public sealed partial class MainWindow : Window
     }
 
 }
+
 
 
