@@ -1,7 +1,17 @@
 # Direct Canon tethering
 
-Status: SDK intake and implementation requirements; no native tethering provider
-or verified Pilot Capture camera compatibility is delivered yet.
+Status: transfer staging and native connection foundations implemented. No live
+photo-transfer callbacks, Capture UI integration, or verified camera compatibility
+are delivered yet.
+
+`CameraConnectionHost` serializes SDK commands and event polling on a dedicated
+thread (STA on Windows). `CanonConnectionSdk` loads an explicitly supplied local
+EDSDK.dll, initializes COM, discovers reported camera models, opens/closes a
+session and releases references during shutdown. Its connection IDs are ephemeral
+selection tokens, not persistent camera identity or subject-assignment keys.
+The bindings compile on the development host but have not executed against the
+Windows DLL or a camera. No shutter command is exposed before transfer handling
+and assignment safeguards are connected.
 
 Target: Canon EOS R6 Mark II over USB on Windows x64, using the user-supplied
 EDSDK 13.21.10. Preserve existing watched-folder and Smart Shooter integration.
